@@ -107,6 +107,14 @@ version, and `deepSelect` and `watchSelection` were rewritten after it, so nothi
 consumes either. The `css` / `html` question stays parked, and so does the reading-order
 audit.
 
+**A real incompatibility surfaced in `src/styles/`'s composite custom properties,
+found from outside** (`dlbbm`, styling `mf-tools`' form fields against a themed
+sub-scope). `--border`/`--shadow` and their sized variants freeze their leaf
+sub-variables at `:root`, which a theme dropped further down the tree — this library's
+own stated model — can never reach back into. See « Composite custom properties freeze
+at `:root` » below. Worth a decision before lm-link's publication, since lm-link is the
+first consumer to exercise this layer at scale.
+
 The prop types are settled rather than pending: every `Props` is a flat intersection, and
 it **stays in `index.tsx`** — moving them to `types.ts` was considered
 and dropped, since both files are published entry points and `Scrllgngn/utils.ts` already
@@ -164,6 +172,32 @@ value, not a CSS construct, and `isValidClassName` proves it: it rejects a leadi
 so it validates what goes in `class="…"`, never a selector. The whole family may read
 better under `html/`. Worth deciding once, for all of them together, rather than moving
 one and splitting the set.
+
+## Composite custom properties freeze at `:root`, against this library's own theming model
+
+Found from `dlbbm`, styling `mf-tools`' form fields against a themed sub-scope
+(`.theme-neutral`, dropped on `<body>`): `--border` and `--shadow` (`src/styles/`'s
+composite shorthands, same for every sized variant, `--border-s` through `--border-xxl`)
+are declared exactly once, at `:root`. The `var()` references inside each —
+`var(--border-width) var(--border-style) var(--border-color)` — resolve **at that
+declaring element**, using whatever the leaf variables are there, and the resulting flat
+value is what inherits down the tree. A themed sub-scope overriding only the leaf color
+(`--border-color`) on an element further down never reaches back into a composite
+already baked above it — only a leaf variable referenced directly re-resolves fresh at
+the point of use.
+
+This is not a one-off bug to patch locally: it is a structural contradiction with
+`src/styles/`'s own model — a theme is meant to come alive wherever it is dropped, at
+any depth, and a composite frozen at `:root` cannot participate in that at all. Every
+consumer styling anything under a themed sub-scope has to know to avoid
+`var(--border)`/`var(--shadow)` and write the leaf variables out by hand instead, which
+defeats the point of shipping composites in the first place.
+
+Not investigated further yet — flagged here, from the consuming side. Worth a decision
+before lm-link's publication: either composites get re-declared at every themed
+sub-scope to stay correct (duplicating the same formula once per sub-scope, exactly the
+maintenance burden composites exist to avoid), or they are dropped in favour of leaf
+variables only, or some other mechanism is found.
 
 ## Le trou de synchronisation des événements de `Scrllgngn`
 
