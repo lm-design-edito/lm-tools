@@ -21,4 +21,16 @@ describe('stripDiacritics', () => {
   it('returns an empty string for an empty string', () => {
     expect(stripDiacritics('')).toBe('')
   })
+
+  it('drops an accented character entirely when remove is true', () => {
+    expect(stripDiacritics('yé-yé', true)).toBe('y-y')
+  })
+
+  it('leaves an unaccented letter alone even when remove is true', () => {
+    expect(stripDiacritics('six feet under', true)).toBe('six feet under')
+  })
+
+  it('drops several accented characters in one string when remove is true', () => {
+    expect(stripDiacritics('Île-de-France, São Paulo', true)).toBe('le-de-France, So Paulo')
+  })
 })
