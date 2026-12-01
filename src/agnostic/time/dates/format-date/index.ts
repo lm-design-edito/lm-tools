@@ -27,6 +27,12 @@ import type {
  * - `YY` : Two-digit year
  * - `YYYY` : Four-digit year
  *
+ * **ISO-8601 week**
+ * - `W` : Week number (1–53)
+ * - `WW` : Week number, padded (01–53)
+ * - `GG` : Two-digit week-numbering year
+ * - `GGGG` : Four-digit week-numbering year — not always `YYYY`, see {@link getIsoWeek}
+ *
  * **Hours**
  * - `H` : 24h format
  * - `HH` : 24h format, padded
@@ -117,7 +123,7 @@ export function formatDate (
 
 // Alternation is ordered and the first fit wins, so the longest tokens come first:
 // `MM` ahead of `MMMM` works only by backtracking, which no reader should derive.
-const tokenRegexp = /\{\{(MMMM|YYYY|dddd|MMM|ddd|DD|dd|MM|YY|HH|hh|mm|ss|th|ms|D|d|M|H|h|m|s|A|a)\}\}/gv
+const tokenRegexp = /\{\{(MMMM|GGGG|YYYY|dddd|MMM|ddd|DD|dd|MM|YY|WW|GG|HH|hh|mm|ss|th|ms|D|d|M|W|H|h|m|s|A|a)\}\}/gv
 
 // An optional group, dropped whole when a token inside it has nothing to render. Not
 // greedy and not nested: the first `]]` closes, and a second `[[` inside is literal text.
@@ -145,6 +151,12 @@ const tokenFields: Record<DateToken, DateField[]> = {
   'MMMM': ['month'],
   'YY': ['year'],
   'YYYY': ['year'],
+  // A week number alone says nothing — it only names a day alongside the full date it
+  // is carved out of, same as a weekday name needs all three to be looked up.
+  'W': ['year', 'month', 'day'],
+  'WW': ['year', 'month', 'day'],
+  'GG': ['year', 'month', 'day'],
+  'GGGG': ['year', 'month', 'day'],
   'H': ['hours'],
   'HH': ['hours'],
   'h': ['hours'],
@@ -177,6 +189,10 @@ const renderers: Record<DateToken, (parts: DateParts) => string> = {
   'MMMM': parts => parts.MMMM,
   'YY': parts => `${parts.YYYY}`.slice(-2),
   'YYYY': parts => `${parts.YYYY}`,
+  'W': parts => `${parts.W}`,
+  'WW': parts => pad(parts.W, 2),
+  'GG': parts => `${parts.GGGG}`.slice(-2),
+  'GGGG': parts => `${parts.GGGG}`,
   'H': parts => `${parts.H}`,
   'HH': parts => pad(parts.H, 2),
   'h': parts => `${parts.h}`,

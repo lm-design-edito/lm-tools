@@ -1,4 +1,5 @@
 import { monthNames, weekdayNames } from '../calendar-names/index.js'
+import { getIsoWeek } from '../get-iso-week/index.js'
 import type {
   DateParts,
   DateTokenParts
@@ -51,6 +52,7 @@ export function getDateParts (date: Date, locale = 'en'): DateParts {
   const month = date.getMonth()
   const hours = date.getHours()
   const isPM = hours >= 12
+  const isoWeek = getIsoWeek(date)
   const tokens: DateTokenParts = {
     'D': day,
     // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
@@ -63,6 +65,8 @@ export function getDateParts (date: Date, locale = 'en'): DateParts {
     // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
     'MMMM': monthNames(safeLocale, 'long')[month]!,
     'YYYY': date.getFullYear(),
+    'W': isoWeek.isoWeekNumber,
+    'GGGG': isoWeek.isoWeekYear,
     'H': hours,
     'h': hours % 12 === 0 ? 12 : hours % 12,
     'm': date.getMinutes(),
@@ -81,6 +85,8 @@ export function getDateParts (date: Date, locale = 'en'): DateParts {
     shortMonthName: tokens.MMM,
     fullMonthName: tokens.MMMM,
     year: tokens.YYYY,
+    isoWeekNumber: tokens.W,
+    isoWeekYear: tokens.GGGG,
     hours24: tokens.H,
     hours12: tokens.h,
     minutes: tokens.m,

@@ -196,5 +196,42 @@ describe('parseDate', () => {
         expect(read).toEqual(expected)
       })
     }
+
+    it('reads back a week the same way, truncated to that week\'s Monday', () => {
+      const template = '{{GGGG}}-W{{WW}}'
+      const read = parseDate(formatDate(written, template), template, 'en', { reference: written })
+      expect(read).toEqual(new Date(2026, 5, 29))
+    })
+  })
+
+  describe('ISO week', () => {
+    it('reads a week-year and a week number into that week\'s Monday', () => {
+      expect(parse('2026-W01', '{{GGGG}}-W{{WW}}')).toEqual(new Date(2025, 11, 29))
+    })
+
+    it('takes the reference\'s own week-year when none is named', () => {
+      // reference (2026-01-01) is itself week 1 of 2026.
+      expect(parse('W01', 'W{{WW}}')).toEqual(new Date(2025, 11, 29))
+    })
+
+    it('refuses a week past the year\'s last one rather than rolling it into another', () => {
+      expect(parse('2026-W99', '{{GGGG}}-W{{WW}}')).toBeNull()
+    })
+
+    it('agrees with an explicit year that matches what the week implies', () => {
+      expect(parse('2025 2026-W01', '{{YYYY}} {{GGGG}}-W{{WW}}')).toEqual(new Date(2025, 11, 29))
+    })
+
+    it('refuses an explicit year that contradicts what the week implies', () => {
+      // Week 1 of 2026 opens on December 29th 2025 — calendar year 2025, not 2026.
+      expect(parse('2026 2026-W01', '{{YYYY}} {{GGGG}}-W{{WW}}')).toBeNull()
+    })
+
+    it('takes the strptime pivot on a two-digit week-year', () => {
+      // The pivot lands on the week-year itself (69 -> 1969, 68 -> 2068); the Monday
+      // of each week-year's own week 1 can still fall in the calendar year before it.
+      expect(parse('69-W01', '{{GG}}-W{{WW}}')).toEqual(new Date(1968, 11, 30))
+      expect(parse('68-W01', '{{GG}}-W{{WW}}')).toEqual(new Date(2068, 0, 2))
+    })
   })
 })

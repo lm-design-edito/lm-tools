@@ -50,6 +50,24 @@ describe('formatDate', () => {
     it('truncates YY to the last two digits of the year', () => {
       expect(formatDate(thursdayAfternoon, '{{YY}}')).toBe('26')
     })
+
+    it('pads WW to two digits, and truncates GG to the last two of the week-year', () => {
+      expect(formatDate(thursdayAfternoon, '{{WW}} {{GG}}')).toBe('01 26')
+    })
+  })
+
+  describe('ISO week', () => {
+    it('reads week 1 off January 1st, which also opens the week-year', () => {
+      expect(formatDate(thursdayAfternoon, '{{GGGG}}-W{{WW}}')).toBe('2026-W01')
+    })
+
+    it('gives a late-December Monday the next week-year, not its calendar one', () => {
+      expect(formatDate(new Date(2025, 11, 29), '{{GGGG}}-W{{WW}} ({{YYYY}})')).toBe('2026-W01 (2025)')
+    })
+
+    it('leaves the bare W unpadded', () => {
+      expect(formatDate(thursdayAfternoon, '{{W}}')).toBe('1')
+    })
   })
 
   describe('12-hour clock', () => {
@@ -176,6 +194,8 @@ describe('getDateParts', () => {
         D: 1,
         M: 1,
         YYYY: 2026,
+        W: 1,
+        GGGG: 2026,
         H: 15,
         h: 3,
         m: 5,
@@ -198,6 +218,8 @@ describe('getDateParts', () => {
         shortMonthName: parts.MMM,
         fullMonthName: parts.MMMM,
         year: parts.YYYY,
+        isoWeekNumber: parts.W,
+        isoWeekYear: parts.GGGG,
         hours24: parts.H,
         hours12: parts.h,
         minutes: parts.m,

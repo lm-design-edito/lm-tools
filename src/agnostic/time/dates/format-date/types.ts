@@ -5,6 +5,8 @@ export type DateToken =
   | 'ddd' | 'dddd'
   | 'M' | 'MM' | 'MMM' | 'MMMM'
   | 'YY' | 'YYYY'
+  | 'W' | 'WW'
+  | 'GG' | 'GGGG'
   | 'H' | 'HH'
   | 'h' | 'hh'
   | 'm' | 'mm'
@@ -18,8 +20,8 @@ export type DateToken =
  *
  * Quantities are **numbers** — a day of month is `1`, not `'01'`. Padding and
  * truncation are rendering concerns and belong to `formatDate`, which is why the
- * `d`, `dd`, `DD`, `MM`, `YY`, `HH`, `hh`, `mm` and `ss` tokens have no entry
- * here: they render the same quantity as the bare token they double. The parts
+ * `d`, `dd`, `DD`, `MM`, `YY`, `WW`, `GG`, `HH`, `hh`, `mm` and `ss` tokens have no
+ * entry here: they render the same quantity as the bare token they double. The parts
  * that are localised text rather than a quantity stay strings.
  */
 export type DateTokenParts = {
@@ -37,6 +39,10 @@ export type DateTokenParts = {
   MMMM: string
   /** Full year. */
   YYYY: number
+  /** ISO-8601 week number, 1–53. Rendered by `W` and `WW` alike. */
+  W: number
+  /** ISO-8601 week-numbering year — not always the same as `YYYY`, see {@link getIsoWeek}. */
+  GGGG: number
   /** Hours on a 24-hour clock, 0–23. */
   H: number
   /** Hours on a 12-hour clock, 1–12. Midnight and noon are both `12`. */
@@ -77,6 +83,10 @@ export type NamedDateParts = {
   fullMonthName: string
   /** {@link DateTokenParts.YYYY} */
   year: number
+  /** {@link DateTokenParts.W} */
+  isoWeekNumber: number
+  /** {@link DateTokenParts.GGGG} */
+  isoWeekYear: number
   /** {@link DateTokenParts.H} */
   hours24: number
   /** {@link DateTokenParts.h} */
