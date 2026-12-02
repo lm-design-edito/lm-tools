@@ -1416,6 +1416,29 @@ What the pass has to do, in order of how clear-cut it is:
 the next line says, which the rules call noise, but they are consistent across every
 component and are what makes a 600-line `Video` scannable. One ruling for the set.
 
+## An always-rendered control with empty content has no accessible name — before lm-link's publication
+
+**« every control a real button, no default words » (commit `0ea49d5`) solved reachability
+and said nothing about naming.** A control that always renders regardless of whether its
+content prop is given — `Disclaimer`'s toggler, and everything else shaped the same way —
+is a real `<button>` a keyboard can reach, which is the half « En sommeil » already checked
+for the toggler. But when the content prop is left out, as the convention explicitly
+allows, the rendered button carries no text node and no `aria-label` either: a screen
+reader announces nothing at all for it, not even "button." Reachable and nameless are two
+different bars, and only the first one has been checked anywhere in this library.
+
+The fix is not a default *content* — that would undo the "no default word" decision for
+sighted/visual consumers, which stands. It is a second, parallel prop per content prop,
+same stem, swapped suffix: `xContent` keeps defaulting to nothing, `xAriaLabel` never does.
+Unlike `xContent`, `xAriaLabel` always carries a plain English default — transparent,
+always present, since an accessible name that silently depends on whether a consumer
+happened to set it is the same hole this entry is about.
+
+**Before lm-link's publication**, because lm-link is the first real consumer of every one
+of these controls and inherits the hole as shipped today. Needs the same kind of pass the
+`[WIP]` notes got below: find every content prop behind this convention, not just
+`Disclaimer`'s toggler, and give each one its `xAriaLabel` twin.
+
 ## Les notes `[WIP]` — une passe globale, après la bascule
 
 Trente-trois notes dans vingt et un fichiers, inventoriées le 2026-11-27 et laissées en
