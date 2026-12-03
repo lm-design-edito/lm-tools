@@ -45,6 +45,7 @@ export interface MinimalNavigator {
  * - `Attr`
  * - `document`
  * - `navigator`, optional, since an injected window may legitimately omit it
+ * - `DOMParser`, optional, for the same reason
  */
 export interface MinimalWindow {
   Node: typeof Node
@@ -55,4 +56,5 @@ export interface MinimalWindow {
   ShadowRoot: typeof ShadowRoot
   document: Document
   navigator?: MinimalNavigator
+  DOMParser?: typeof DOMParser
 }
