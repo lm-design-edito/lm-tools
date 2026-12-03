@@ -35,7 +35,7 @@ import type {
  * @returns See {@link SanitizeSvgOutput}. `svgElement` is `null` when the source is
  * not well-formed XML or its root is not an `<svg>`, and `parseErrorMessage` says
  * which.
- * @throws Will throw if the current window carries no `DOMParser`.
+ * @throws If the window carries no `DOMParser`.
  */
 export function sanitizeSvg (
   inputString: string,
@@ -43,12 +43,10 @@ export function sanitizeSvg (
 ): SanitizeSvgOutput {
   const { maximumDepth = 32, checkRegistryContract = true } = options
   const { document, DOMParser: DomParser } = Window.get()
-  if (DomParser === undefined) {
-    throw new Error('window carries no DOMParser. Please provide one through Window.set before calling sanitizeSvg.')
-  }
   const removals: SvgSanitizationRemoval[] = []
   const contractViolations: SvgContractViolation[] = []
-  const parsedDocument = new DomParser().parseFromString(inputString, 'image/svg+xml')
+  // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+  const parsedDocument = new DomParser!().parseFromString(inputString, 'image/svg+xml')
   const parseErrorMessage = readParseErrorMessage(parsedDocument)
   if (parseErrorMessage !== null) {
     return { svgElement: null, parseErrorMessage, removals, contractViolations }
