@@ -6,7 +6,7 @@
  * - `dangerously-unfiltered`: every reference survives, which lets the drawing reach
  *   any host it names. A script-bearing scheme is still refused.
  */
-export type SvgReferencePolicy = 'local-only' | 'allowed-hosts' | 'dangerously-unfiltered'
+type SvgReferencePolicy = 'local-only' | 'allowed-hosts' | 'dangerously-unfiltered'
 
 /**
  * Why a node or an attribute did not make it into the sanitized tree.
@@ -214,10 +214,3 @@ export const defaultAllowedAttributeNamesPerElement: Readonly<Record<string, rea
   mpath: ['href', 'xlink:href'],
   discard: ['begin', 'href', 'xlink:href']
 }
-
-/**
- * The SMIL animation elements, let through only by `dangerouslyAllowAnimationElements`.
- */
-export const animationElementNames = [
-  'animate', 'animateMotion', 'animateTransform', 'set', 'mpath', 'discard'
-] as const

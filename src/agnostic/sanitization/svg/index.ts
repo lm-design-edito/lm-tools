@@ -1,7 +1,6 @@
 /* eslint-disable no-console */
 import * as Window from '../../misc/crossenv/window/index.js'
 import {
-  animationElementNames,
   defaultAllowedAttributeNamesPerElement,
   defaultAllowedElementNames,
   defaultGloballyAllowedAttributeNames
@@ -9,7 +8,6 @@ import {
 import type {
   SanitizeSvgOptions,
   SanitizeSvgOutput,
-  SvgReferencePolicy,
   SvgSanitizationRemoval
 } from './types.js'
 
@@ -75,7 +73,7 @@ export function sanitizeSvg (
 }
 
 type ResolvedPolicy = {
-  referencePolicy: SvgReferencePolicy
+  referencePolicy: NonNullable<SanitizeSvgOptions['referencePolicy']>
   allowedHosts: readonly string[]
   suppliedIdReplacements: Record<string, string>
   generatedIdPrefix: string
@@ -104,6 +102,10 @@ const elementNodeType = 1
 const textNodeType = 3
 
 const neverAllowedElementNames = ['script', 'handler']
+/**
+ * The SMIL animation elements, let through only by `dangerouslyAllowAnimationElements`.
+ */
+const animationElementNames = ['animate', 'animateMotion', 'animateTransform', 'set', 'mpath', 'discard']
 const urlValuedAttributeNames = ['href', 'xlink:href']
 const eventHandlerAttributeExpression = /^on/iv
 const executableSchemeExpression = /^\s*(?:(?:javascript|vbscript)\s*:|data\s*:\s*text\/html)/iv
