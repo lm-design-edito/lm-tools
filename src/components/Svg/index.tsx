@@ -8,8 +8,12 @@ import {
 import type { ClassNameProps } from '../../agnostic/@react/types/index.js'
 import { clss } from '../../agnostic/css/clss/index.js'
 import { mergeClassNames } from '../../agnostic/css/merge-class-names/index.js'
-import { sanitizeSvg } from '../../agnostic/sanitization/svg/index.js'
+import {
+  replaceIds,
+  sanitizeSvg
+} from '../../agnostic/sanitization/svg/index.js'
 import type {
+  ReplaceIdsOptions,
   SanitizeSvgOptions,
   SanitizeSvgOutput
 } from '../../agnostic/sanitization/svg/types.js'
@@ -28,11 +32,16 @@ import cssModule from './styles.module.css'
  * @property source - The drawing itself, as markup or as an element. An element is
  * serialized and sanitized like anything else, so it takes no shortcut through the filter.
  * @property sanitization - Options handed to `sanitizeSvg`, see {@link SanitizeSvgOptions}.
- * `generatedIdPrefix` defaults to this component's own id, and is overridable like the rest.
+ * @property idReplacements - The name to give an `id` the drawing declares, by its original
+ * name. An `id` left out is namespaced after this component's own id instead, which is what
+ * keeps two copies of one drawing from colliding on `url(#a)` — so pinning a name is only
+ * safe for a drawing appearing once on the page.
  * @property ariaLabel - The root's `aria-label`, naming what the drawing says for a reader
  * who cannot see it. Left out, the drawing is treated as decorative unless it labels itself.
  * @property onSanitized - Called with the sanitizer's full verdict, whatever came of it:
- * the removals and the id map, see {@link SanitizeSvgOutput}.
+ * the removals and why a source was unusable, see {@link SanitizeSvgOutput}.
+ * @property onIdsReplaced - Called with the name each of the drawing's `id`s was given,
+ * which is how a consumer learns what to target.
  * @property onLoaded - Called once the drawing is in the document, with the root element.
  * @property onLoadFailed - Called when the drawing could not be fetched, or came back
  * unusable from the sanitizer.
@@ -42,8 +51,10 @@ export type Props = {
   url?: string
   source?: string | Element
   sanitization?: SanitizeSvgOptions
+  idReplacements?: Record<string, string>
   ariaLabel?: string
   onSanitized?: (output: SanitizeSvgOutput) => void
+  onIdsReplaced?: (idReplacements: Record<string, string>) => void
   onLoaded?: (rootElement: SVGSVGElement) => void
   onLoadFailed?: (error: Error) => void
 }
@@ -61,6 +72,10 @@ export type Props = {
  *
  * `source` wins over `url`, and resolves without a request. A change of either aborts
  * whatever was in flight and starts over.
+ *
+ * Every `id` the drawing declares is then renamed after this component's own id, and what
+ * points at one is rewritten to match, so two copies of a drawing never collide on
+ * `url(#a)`. `onIdsReplaced` reports the names given.
  *
  * ### Accessibility
  * A drawing nothing was said about is decorative: the root takes `aria-hidden` and
@@ -83,8 +98,10 @@ export const Svg: FunctionComponent<Props> = ({
   url,
   source,
   sanitization,
+  idReplacements,
   ariaLabel,
   onSanitized,
+  onIdsReplaced,
   onLoaded,
   onLoadFailed,
   className
@@ -95,19 +112,27 @@ export const Svg: FunctionComponent<Props> = ({
 
   // Read from the effects below, so a handler passed as an inline arrow does not
   // re-trigger a fetch on every render.
-  const handlersRef = useRef({ onSanitized, onLoaded, onLoadFailed })
-  handlersRef.current = { onSanitized, onLoaded, onLoadFailed }
+  const handlersRef = useRef({ onSanitized, onIdsReplaced, onLoaded, onLoadFailed })
+  handlersRef.current = { onSanitized, onIdsReplaced, onLoaded, onLoadFailed }
 
   // State
   const [loadState, setLoadState] = useState<LoadState>('loading')
   const [sourceMarkup, setSourceMarkup] = useState<string | null>(null)
   const [drawing, setDrawing] = useState<Drawing | null>(null)
   const sanitizationKey = JSON.stringify(sanitization ?? {})
-  // The key stands in for the options themselves, whose identity a caller writing an
+  const idReplacementsKey = JSON.stringify(idReplacements ?? {})
+  // The keys stand in for the options themselves, whose identity a caller writing an
   // object literal cannot be asked to keep stable.
   const sanitizationOptions = useMemo<SanitizeSvgOptions>(
-    () => ({ generatedIdPrefix: `${publicClassName}-${compId}-`, ...sanitization }),
-    [compId, sanitizationKey]
+    () => ({ ...sanitization }),
+    [sanitizationKey]
+  )
+  const replaceIdsOptions = useMemo<ReplaceIdsOptions>(
+    () => ({
+      replacements: idReplacements,
+      generatedIdPrefix: `${publicClassName}-${compId}-`
+    }),
+    [compId, idReplacementsKey]
   )
 
   useEffect(() => {
@@ -148,13 +173,14 @@ export const Svg: FunctionComponent<Props> = ({
       handlersRef.current.onLoadFailed?.(new Error(output.errorMessage ?? 'source yielded no drawing'))
       return
     }
+    handlersRef.current.onIdsReplaced?.(replaceIds(svgElement, replaceIdsOptions))
     setDrawing({
       svgElement,
       className: svgElement.getAttribute('class'),
       isSelfLabelled: readIsSelfLabelled(svgElement)
     })
     setLoadState('loaded')
-  }, [sourceMarkup, sanitizationOptions])
+  }, [sourceMarkup, sanitizationOptions, replaceIdsOptions])
 
   useEffect(() => {
     const rootElement = rootRef.current
