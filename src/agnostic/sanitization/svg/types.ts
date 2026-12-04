@@ -12,25 +12,19 @@ type SvgReferencePolicy = 'local-only' | 'allowed-hosts' | 'dangerously-unfilter
  * Why a node or an attribute did not make it into the sanitized tree.
  *
  * - `element-not-allowed`: the element name is outside the allowed set.
- * - `maximum-element-depth-reached`: the subtree ran past `maximumElementDepth`.
- * - `maximum-output-node-count-reached`: the drawing holds more nodes than `maximumOutputNodeCount`.
  * - `event-handler-attribute`: the attribute name starts with `on`, in any case.
  * - `style-attribute`: an inline `style`, allowed only through its own option.
  * - `namespaced-attribute`: the attribute sits in a namespace, `xlink:href` excepted.
  * - `attribute-not-allowed`: the name is outside the allowed set for its element.
- * - `attribute-value-too-long`: the value is longer than `maximumAttributeValueLength`.
  * - `reference-not-allowed`: the value names something the reference policy refuses.
  * - `dangerous-url-scheme`: the value carries a scheme that can execute, refused under every policy.
  */
 export type SvgSanitizationRemovalReason =
   | 'element-not-allowed'
-  | 'maximum-element-depth-reached'
-  | 'maximum-output-node-count-reached'
   | 'event-handler-attribute'
   | 'style-attribute'
   | 'namespaced-attribute'
   | 'attribute-not-allowed'
-  | 'attribute-value-too-long'
   | 'reference-not-allowed'
   | 'dangerous-url-scheme'
 
@@ -51,14 +45,11 @@ export type SvgSanitizationRemoval = {
 
 /**
  * Configuration for `sanitizeSvg`. Every default is the safe setting: an option that
- * loosens one is named `dangerously`, warns when used, and moves the responsibility
- * for what gets injected to the caller.
+ * loosens one is named `dangerously` and moves the responsibility for what gets
+ * injected to the caller.
  *
  * @property referencePolicy - How a reference leaving the drawing is treated. Default `local-only`.
  * @property allowedHosts - Hosts a reference may name, read only under `allowed-hosts`.
- * @property idReplacements - The new name to give an `id`, by its original name. Any
- * `id` absent from the record is given a generated name instead.
- * @property generatedIdPrefix - What a generated name starts with. Default is a per-call token.
  * @property allowedElementNames - Replaces {@link defaultAllowedElementNames}.
  * @property globallyAllowedAttributeNames - Replaces {@link defaultGloballyAllowedAttributeNames}.
  * @property allowedAttributeNamesPerElement - Replaces {@link defaultAllowedAttributeNamesPerElement}.
@@ -69,16 +60,10 @@ export type SvgSanitizationRemoval = {
  * @property dangerouslyAllowStyleElement - Lets `<style>` through, its CSS uninspected. CSS in an
  * inline drawing is not scoped to it, so that CSS reaches the whole host document.
  * @property dangerouslyAllowStyleAttribute - Lets an inline `style` through, its CSS uninspected.
- * @property maximumElementDepth - Nesting levels walked before a subtree is dropped. Default 32.
- * @property maximumOutputNodeCount - Elements and text nodes kept before the rest is dropped. Default 10000.
- * @property maximumAttributeValueLength - Characters in one attribute value. Default 10000.
- * @property maximumSourceCharacters - Characters in the source string, not bytes. Default 1000000.
  */
 export type SanitizeSvgOptions = {
   referencePolicy?: SvgReferencePolicy
   allowedHosts?: readonly string[]
-  idReplacements?: Record<string, string>
-  generatedIdPrefix?: string
   allowedElementNames?: readonly string[]
   globallyAllowedAttributeNames?: readonly string[]
   allowedAttributeNamesPerElement?: Readonly<Record<string, readonly string[]>>
@@ -86,10 +71,6 @@ export type SanitizeSvgOptions = {
   dangerouslyAllowForeignObject?: boolean
   dangerouslyAllowStyleElement?: boolean
   dangerouslyAllowStyleAttribute?: boolean
-  maximumElementDepth?: number
-  maximumOutputNodeCount?: number
-  maximumAttributeValueLength?: number
-  maximumSourceCharacters?: number
 }
 
 /**
@@ -98,13 +79,24 @@ export type SanitizeSvgOptions = {
  * @property svgElement - The sanitized root, or `null` when the source could not be used.
  * @property errorMessage - Why the source could not be used, or `null` when it could.
  * @property removals - Everything refused, in walk order.
- * @property idReplacements - The name each original `id` was given, whether supplied or generated.
  */
 export type SanitizeSvgOutput = {
   svgElement: SVGElement | null
   errorMessage: string | null
   removals: SvgSanitizationRemoval[]
-  idReplacements: Record<string, string>
+}
+
+/**
+ * Configuration for `replaceIds`.
+ *
+ * @property replacements - The new name to give an `id`, by its original name. An `id`
+ * absent from the record is given a generated name instead.
+ * @property generatedIdPrefix - What a generated name starts with, before the counter.
+ * Default is a per-call token.
+ */
+export type ReplaceIdsOptions = {
+  replacements?: Record<string, string>
+  generatedIdPrefix?: string
 }
 
 /**

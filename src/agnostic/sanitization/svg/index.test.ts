@@ -1,9 +1,12 @@
-/* eslint-disable no-console */
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { JSDOM } from 'jsdom'
 import * as Window from '../../misc/crossenv/window/index.js'
-import { sanitizeSvg } from './index.js'
+import {
+  replaceIds,
+  sanitizeSvg
+} from './index.js'
 import { defaultAllowedElementNames } from './types.js'
+import type { SanitizeSvgOptions } from './types.js'
 
 const svgNamespaceUri = 'http://www.w3.org/2000/svg'
 const openingTag = '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 24 24">'
@@ -13,14 +16,8 @@ function wrap (inner: string): string {
 }
 
 describe('sanitizeSvg', () => {
-  beforeEach(() => {
-    Window.set(new JSDOM().window)
-    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
-  })
-  afterEach(() => {
-    Window.unset()
-    vi.restoreAllMocks()
-  })
+  beforeEach(() => { Window.set(new JSDOM().window) })
+  afterEach(() => { Window.unset() })
 
   describe('a drawing it keeps', () => {
     it('keeps the root, its viewBox and its shapes', () => {
@@ -139,30 +136,11 @@ describe('sanitizeSvg', () => {
   })
 
   describe('ids', () => {
-    it('renames every id and rewrites the references to match', () => {
+    it('carries an id over as it stands', () => {
       const inner = '<defs><clipPath id="a"><rect /></clipPath></defs><rect clip-path="url(#a)" />'
-      const { svgElement, idReplacements } = sanitizeSvg(wrap(inner))
-      const newId = idReplacements.a
-      expect(newId).toBeDefined()
-      expect(newId).not.toBe('a')
-      expect(svgElement?.querySelector('clipPath')?.getAttribute('id')).toBe(newId)
-      expect(svgElement?.querySelector('rect[clip-path]')?.getAttribute('clip-path')).toBe(`url(#${newId})`)
-    })
-
-    it('uses the names the caller supplies', () => {
-      const inner = '<defs><clipPath id="a"><rect /></clipPath></defs><use href="#a" />'
-      const { svgElement, idReplacements } = sanitizeSvg(wrap(inner), { idReplacements: { a: 'chosen' } })
-      expect(idReplacements).toMatchObject({ a: 'chosen' })
-      expect(svgElement?.querySelector('use')?.getAttribute('href')).toBe('#chosen')
-    })
-
-    it('generates a name for an id the caller left out', () => {
-      const inner = '<defs><clipPath id="a"><rect /></clipPath><mask id="b"><rect /></mask></defs>'
-      const { idReplacements } = sanitizeSvg(wrap(inner), {
-        idReplacements: { a: 'chosen' },
-        generatedIdPrefix: 'generated-'
-      })
-      expect(idReplacements).toMatchObject({ a: 'chosen', b: 'generated-0' })
+      const { svgElement } = sanitizeSvg(wrap(inner))
+      expect(svgElement?.querySelector('clipPath')?.getAttribute('id')).toBe('a')
+      expect(svgElement?.querySelector('rect[clip-path]')?.getAttribute('clip-path')).toBe('url(#a)')
     })
   })
 
@@ -188,31 +166,14 @@ describe('sanitizeSvg', () => {
       expect(allowed.svgElement?.querySelector('rect')?.getAttribute('style')).toBe('fill:red')
     })
 
-    it('warns once for each dangerous option', () => {
-      sanitizeSvg(wrap('<rect />'), {
-        referencePolicy: 'dangerously-unfiltered',
-        dangerouslyAllowStyleElement: true
-      })
-      expect(console.warn).toHaveBeenCalledTimes(2)
-    })
-
-    it('says nothing when every default is kept', () => {
-      sanitizeSvg(wrap('<rect />'))
-      expect(console.warn).not.toHaveBeenCalled()
-    })
   })
 
-  describe('an unusable or oversized source', () => {
+  describe('an unusable source', () => {
     it('refuses a DOCTYPE internal subset', () => {
       const source = '<!DOCTYPE svg [<!ENTITY a "boom">]><svg xmlns="http://www.w3.org/2000/svg" />'
       const { svgElement, errorMessage } = sanitizeSvg(source)
       expect(svgElement).toBeNull()
       expect(errorMessage).toContain('DOCTYPE internal subset')
-    })
-
-    it('refuses a source over the character limit', () => {
-      const { errorMessage } = sanitizeSvg(wrap('<rect />'), { maximumSourceCharacters: 10 })
-      expect(errorMessage).toContain('over the 10 allowed')
     })
 
     it('refuses a string that is not well-formed XML', () => {
@@ -225,26 +186,67 @@ describe('sanitizeSvg', () => {
       const { errorMessage } = sanitizeSvg('<div xmlns="http://www.w3.org/1999/xhtml" />')
       expect(errorMessage).toBe('root element is <div>, where <svg> was expected')
     })
+  })
 
-    it('stops at the maximum depth', () => {
-      const { svgElement, removals } = sanitizeSvg(wrap('<g><g><rect /></g></g>'), { maximumElementDepth: 2 })
-      expect(svgElement?.querySelector('rect')).toBeNull()
-      expect(removals).toMatchObject([{ reason: 'maximum-element-depth-reached' }])
+  describe('a deeply nested drawing', () => {
+    it('sanitizes 5000 levels of nesting without running out of call stack', () => {
+      const depth = 5000
+      const inner = `${'<g>'.repeat(depth)}<rect />${'</g>'.repeat(depth)}`
+      const { svgElement, errorMessage } = sanitizeSvg(wrap(inner))
+      expect(errorMessage).toBeNull()
+      expect(svgElement?.querySelector('rect')).not.toBeNull()
     })
+  })
+})
 
-    it('stops at the maximum node count', () => {
-      const { svgElement, removals } = sanitizeSvg(wrap('<rect /><rect /><rect />'), { maximumOutputNodeCount: 2 })
-      expect(svgElement?.children).toHaveLength(1)
-      expect(removals).toMatchObject([
-        { reason: 'maximum-output-node-count-reached' },
-        { reason: 'maximum-output-node-count-reached' }
-      ])
-    })
+describe('replaceIds', () => {
+  beforeEach(() => { Window.set(new JSDOM().window) })
+  afterEach(() => { Window.unset() })
 
-    it('drops an attribute value over the length limit', () => {
-      const source = '<svg xmlns="http://www.w3.org/2000/svg"><path d="M4 12h16" /></svg>'
-      const { removals } = sanitizeSvg(source, { maximumAttributeValueLength: 3 })
-      expect(removals).toMatchObject([{ reason: 'attribute-value-too-long', attributeName: 'd' }])
+  function sanitizedRoot (inner: string, options?: SanitizeSvgOptions): SVGElement {
+    const { svgElement } = sanitizeSvg(wrap(inner), options)
+    if (svgElement === null) throw new Error('the fixture did not survive sanitization')
+    return svgElement
+  }
+
+  it('renames every id and rewrites the references to match', () => {
+    const root = sanitizedRoot('<defs><clipPath id="a"><rect /></clipPath></defs><rect clip-path="url(#a)" />')
+    const idReplacements = replaceIds(root)
+    const newId = idReplacements.a
+    expect(newId).toBeDefined()
+    expect(newId).not.toBe('a')
+    expect(root.querySelector('clipPath')?.getAttribute('id')).toBe(newId)
+    expect(root.querySelector('rect[clip-path]')?.getAttribute('clip-path')).toBe(`url(#${newId})`)
+  })
+
+  it('rewrites an href fragment', () => {
+    const root = sanitizedRoot('<defs><clipPath id="a"><rect /></clipPath></defs><use href="#a" />')
+    const { a: newId } = replaceIds(root)
+    expect(root.querySelector('use')?.getAttribute('href')).toBe(`#${newId}`)
+  })
+
+  it('uses the names the caller supplies', () => {
+    const root = sanitizedRoot('<defs><clipPath id="a"><rect /></clipPath></defs><use href="#a" />')
+    const idReplacements = replaceIds(root, { replacements: { a: 'chosen' } })
+    expect(idReplacements).toMatchObject({ a: 'chosen' })
+    expect(root.querySelector('use')?.getAttribute('href')).toBe('#chosen')
+  })
+
+  it('generates a name for an id the caller left out', () => {
+    const root = sanitizedRoot('<defs><clipPath id="a"><rect /></clipPath><mask id="b"><rect /></mask></defs>')
+    const idReplacements = replaceIds(root, {
+      replacements: { a: 'chosen' },
+      generatedIdPrefix: 'generated-'
     })
+    expect(idReplacements).toMatchObject({ a: 'chosen', b: 'generated-0' })
+  })
+
+  it('leaves the fragment of an absolute url alone', () => {
+    const root = sanitizedRoot('<defs><clipPath id="a"><rect /></clipPath></defs><image href="https://cdn.example/p.svg#a" />', {
+      referencePolicy: 'allowed-hosts',
+      allowedHosts: ['cdn.example']
+    })
+    replaceIds(root)
+    expect(root.querySelector('image')?.getAttribute('href')).toBe('https://cdn.example/p.svg#a')
   })
 })
