@@ -29,8 +29,8 @@ import cssModule from './styles.module.css'
  * serialized and sanitized like anything else, so it takes no shortcut through the filter.
  * @property sanitization - Options handed to `sanitizeSvg`, see {@link SanitizeSvgOptions}.
  * `generatedIdPrefix` defaults to this component's own id, and is overridable like the rest.
- * @property label - What the drawing says, for a reader who cannot see it. Left out, the
- * drawing is treated as decorative unless it labels itself.
+ * @property ariaLabel - The root's `aria-label`, naming what the drawing says for a reader
+ * who cannot see it. Left out, the drawing is treated as decorative unless it labels itself.
  * @property onSanitized - Called with the sanitizer's full verdict, whatever came of it:
  * the removals and the id map, see {@link SanitizeSvgOutput}.
  * @property onLoaded - Called once the drawing is in the document, with the root element.
@@ -42,7 +42,7 @@ export type Props = {
   url?: string
   source?: string | Element
   sanitization?: SanitizeSvgOptions
-  label?: string
+  ariaLabel?: string
   onSanitized?: (output: SanitizeSvgOutput) => void
   onLoaded?: (rootElement: SVGSVGElement) => void
   onLoadFailed?: (error: Error) => void
@@ -64,7 +64,7 @@ export type Props = {
  *
  * ### Accessibility
  * A drawing nothing was said about is decorative: the root takes `aria-hidden` and
- * `focusable='false'`. A `label` makes it an image with that name, and a drawing that
+ * `focusable='false'`. An `ariaLabel` makes it an image with that name, and a drawing that
  * labels itself — `aria-label`, `aria-labelledby`, `role='img'` or a `<title>` of its
  * own — is left as it is.
  *
@@ -83,7 +83,7 @@ export const Svg: FunctionComponent<Props> = ({
   url,
   source,
   sanitization,
-  label,
+  ariaLabel,
   onSanitized,
   onLoaded,
   onLoadFailed,
@@ -187,7 +187,7 @@ export const Svg: FunctionComponent<Props> = ({
   }), drawing?.className, className)
   return <svg
     {...compIdAttribute(compId)}
-    {...readAccessibilityAttributes(label, drawing)}
+    {...readAccessibilityAttributes(ariaLabel, drawing)}
     ref={rootRef}
     className={rootClss} />
 }
@@ -208,10 +208,10 @@ type AccessibilityAttributes = {
 }
 
 function readAccessibilityAttributes (
-  label: string | undefined,
+  ariaLabel: string | undefined,
   drawing: Drawing | null
 ): AccessibilityAttributes {
-  if (label !== undefined) return { role: 'img', 'aria-label': label }
+  if (ariaLabel !== undefined) return { role: 'img', 'aria-label': ariaLabel }
   if (drawing?.isSelfLabelled === true) return {}
   return { 'aria-hidden': true, focusable: false }
 }
