@@ -318,16 +318,13 @@ root URL belongs to the passerelle floor above.
 - **CSS is not inspected.** `dangerouslyAllowStyleElement` and
   `dangerouslyAllowStyleAttribute` let it through whole, and a `<style>` inside an inline
   SVG is not scoped to that SVG — it reaches the host document. Doing it properly means
-  parsing the CSS, scoping its selectors and filtering `url()` and `@import`. Two
-  `// [WIP]` notes sit on the options.
+  parsing the CSS, scoping its selectors and filtering `url()` and `@import`.
 - **An allowed animation element can write any attribute of its target**, event handlers
   included, and its `attributeName` is not checked against the target's own allowlist. The
   hole is open only under `dangerouslyAllowAnimationElements`.
 - **No fidelity corpus.** The tests check structure — what survives, what is removed — and
   nothing checks that a sanitized drawing still looks like the original. Puppeteer is
   already a dependency here.
-- **The limits are guesses**: depth 32, 10000 output nodes, 10000 characters per attribute
-  value, 1000000 characters of source. None was measured against a real corpus.
 - **An auto-sized icon loads twice on first paint.** The root belongs to `Svg`, so the
   first element to measure exists only once something has loaded: `Icon` loads the
   canonical file, measures, then swaps. HTTP-cached from then on, and only under `'auto'`.
