@@ -12,6 +12,7 @@ imports; what never reaches the published package is left out. Sections before
 - changed - **components/Svg** - owns the id namespacing: `idReplacements` pins a name by its original one, anything left out is namespaced after the component's own id. `generatedIdPrefix` is no longer reachable through `sanitization`, and `onSanitized` reports the sanitizer's verdict without the id map.
 - removed - **agnostic/sanitization/svg** - the `maximumElementDepth`, `maximumOutputNodeCount`, `maximumAttributeValueLength` and `maximumSourceCharacters` options, with the `maximum-element-depth-reached`, `maximum-output-node-count-reached` and `attribute-value-too-long` removal reasons. The DOCTYPE internal-subset refusal stays.
 - removed - **agnostic/sanitization/svg** - the console warning each `dangerously`-prefixed option used to emit.
+- changed - **agnostic/sanitization/svg** - the attribute allowlists are redistributed. `defaultGloballyAllowedAttributeNames` absorbs the 115 geometry, filter-primitive and animation names that were listed element by element, and `defaultAllowedAttributeNamesPerElement` keeps only `href` and `xlink:href`, on the fourteen elements that may carry one — the url-valued names being the ones where which element matters, every reference still read against `referencePolicy`. Nothing an element could carry before is refused now; what changes is that an attribute is kept whatever element carries it, so a `d` on a `<rect>` survives and the renderer ignores it.
 
 ## [0.11.0] — 2026-12-04
 

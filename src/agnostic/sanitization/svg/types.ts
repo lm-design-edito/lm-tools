@@ -120,89 +120,67 @@ export const defaultAllowedElementNames = [
 ] as const
 
 /**
- * The attribute names allowed on any element by default: the core identifiers and the
- * SVG presentation attributes. An `aria-` or `data-` prefixed name is allowed too, by
- * its prefix rather than by this list.
+ * The attribute names allowed on any element by default: the core identifiers, the SVG
+ * presentation attributes, the geometry every shape reads, and the inputs the filter
+ * primitives and the animation elements take. An `aria-` or `data-` prefixed name is
+ * allowed too, by its prefix rather than by this list.
+ *
+ * Flat, so a name here is allowed whatever element carries it: a `d` on a `<rect>` is
+ * kept and ignored by the renderer. What is narrowed per element is the url-valued
+ * names, in {@link defaultAllowedAttributeNamesPerElement}.
  */
 export const defaultGloballyAllowedAttributeNames = [
   'id', 'class', 'lang', 'tabindex', 'role', 'transform', 'transform-origin',
-  'alignment-baseline', 'baseline-shift', 'clip', 'clip-path', 'clip-rule',
-  'color', 'color-interpolation', 'color-interpolation-filters', 'cursor', 'direction',
-  'display', 'dominant-baseline', 'fill', 'fill-opacity', 'fill-rule', 'filter',
-  'flood-color', 'flood-opacity', 'font-family', 'font-size', 'font-size-adjust',
-  'font-stretch', 'font-style', 'font-variant', 'font-weight', 'image-rendering',
-  'letter-spacing', 'lighting-color', 'marker-end', 'marker-mid', 'marker-start',
-  'mask', 'opacity', 'overflow', 'paint-order', 'pointer-events', 'shape-rendering',
-  'stop-color', 'stop-opacity', 'stroke', 'stroke-dasharray', 'stroke-dashoffset',
-  'stroke-linecap', 'stroke-linejoin', 'stroke-miterlimit', 'stroke-opacity',
-  'stroke-width', 'text-anchor', 'text-decoration', 'text-rendering', 'vector-effect',
-  'visibility', 'word-spacing', 'writing-mode'
+  'alignment-baseline', 'baseline-shift', 'clip', 'clip-path', 'clip-rule', 'color',
+  'color-interpolation', 'color-interpolation-filters', 'cursor', 'direction', 'display',
+  'dominant-baseline', 'fill', 'fill-opacity', 'fill-rule', 'filter', 'flood-color',
+  'flood-opacity', 'font-family', 'font-size', 'font-size-adjust', 'font-stretch',
+  'font-style', 'font-variant', 'font-weight', 'image-rendering', 'letter-spacing',
+  'lighting-color', 'marker-end', 'marker-mid', 'marker-start', 'mask', 'opacity',
+  'overflow', 'paint-order', 'pointer-events', 'shape-rendering', 'stop-color',
+  'stop-opacity', 'stroke', 'stroke-dasharray', 'stroke-dashoffset', 'stroke-linecap',
+  'stroke-linejoin', 'stroke-miterlimit', 'stroke-opacity', 'stroke-width', 'text-anchor',
+  'text-decoration', 'text-rendering', 'vector-effect', 'visibility', 'word-spacing',
+  'writing-mode', 'accumulate', 'additive', 'amplitude', 'attributeName', 'attributeType',
+  'azimuth', 'baseFrequency', 'begin', 'bias', 'by', 'calcMode', 'clipPathUnits',
+  'crossorigin', 'cx', 'cy', 'd', 'diffuseConstant', 'divisor', 'dur', 'dx', 'dy',
+  'edgeMode', 'elevation', 'end', 'exponent', 'filterUnits', 'fr', 'from', 'fx', 'fy',
+  'gradientTransform', 'gradientUnits', 'height', 'in', 'in2', 'intercept', 'k1', 'k2', 'k3',
+  'k4', 'kernelMatrix', 'keyPoints', 'keySplines', 'keyTimes', 'lengthAdjust',
+  'limitingConeAngle', 'markerHeight', 'markerUnits', 'markerWidth', 'maskContentUnits',
+  'maskUnits', 'method', 'mode', 'numOctaves', 'offset', 'operator', 'order', 'orient',
+  'origin', 'path', 'pathLength', 'patternContentUnits', 'patternTransform', 'patternUnits',
+  'points', 'pointsAtX', 'pointsAtY', 'pointsAtZ', 'preserveAlpha', 'preserveAspectRatio',
+  'primitiveUnits', 'r', 'radius', 'refX', 'refY', 'rel', 'repeatCount', 'repeatDur',
+  'restart', 'result', 'rotate', 'rx', 'ry', 'scale', 'seed', 'side', 'slope', 'spacing',
+  'specularConstant', 'specularExponent', 'spreadMethod', 'startOffset', 'stdDeviation',
+  'stitchTiles', 'surfaceScale', 'tableValues', 'target', 'targetX', 'targetY', 'textLength',
+  'to', 'type', 'values', 'version', 'viewBox', 'width', 'x', 'x1', 'x2', 'xChannelSelector',
+  'y', 'y1', 'y2', 'yChannelSelector', 'z'
 ] as const
 
-const smilAttributeNames = [
-  'attributeName', 'attributeType', 'from', 'to', 'by', 'values', 'dur', 'begin', 'end',
-  'repeatCount', 'repeatDur', 'calcMode', 'keyTimes', 'keySplines', 'restart',
-  'additive', 'accumulate', 'href', 'xlink:href'
-]
+const referenceAttributeNames = ['href', 'xlink:href']
 
 /**
- * The attribute names allowed on one element by default, on top of
- * {@link defaultGloballyAllowedAttributeNames}: the geometry each element reads, and the
- * inputs each filter primitive takes.
+ * The attribute names allowed on one element only, on top of
+ * {@link defaultGloballyAllowedAttributeNames}: the url-valued ones, which is the whole
+ * list worth keeping per element. A reference can reach another document, so where one
+ * may appear at all is a policy decision, where the rest of an element's vocabulary is
+ * not. Every value here is still read against `referencePolicy`.
  */
 export const defaultAllowedAttributeNamesPerElement: Readonly<Record<string, readonly string[]>> = {
-  svg: ['viewBox', 'width', 'height', 'x', 'y', 'preserveAspectRatio', 'version'],
-  symbol: ['viewBox', 'width', 'height', 'x', 'y', 'preserveAspectRatio', 'refX', 'refY'],
-  use: ['href', 'xlink:href', 'x', 'y', 'width', 'height'],
-  a: ['href', 'xlink:href', 'target', 'rel'],
-  image: ['href', 'xlink:href', 'x', 'y', 'width', 'height', 'preserveAspectRatio', 'crossorigin'],
-  path: ['d', 'pathLength'],
-  rect: ['x', 'y', 'width', 'height', 'rx', 'ry', 'pathLength'],
-  circle: ['cx', 'cy', 'r', 'pathLength'],
-  ellipse: ['cx', 'cy', 'rx', 'ry', 'pathLength'],
-  line: ['x1', 'y1', 'x2', 'y2', 'pathLength'],
-  polyline: ['points', 'pathLength'],
-  polygon: ['points', 'pathLength'],
-  text: ['x', 'y', 'dx', 'dy', 'rotate', 'textLength', 'lengthAdjust'],
-  tspan: ['x', 'y', 'dx', 'dy', 'rotate', 'textLength', 'lengthAdjust'],
-  textPath: ['href', 'xlink:href', 'startOffset', 'method', 'spacing', 'side', 'path'],
-  clipPath: ['clipPathUnits'],
-  mask: ['maskUnits', 'maskContentUnits', 'x', 'y', 'width', 'height'],
-  marker: ['markerUnits', 'markerWidth', 'markerHeight', 'refX', 'refY', 'orient', 'viewBox', 'preserveAspectRatio'],
-  pattern: ['patternUnits', 'patternContentUnits', 'patternTransform', 'x', 'y', 'width', 'height', 'viewBox', 'preserveAspectRatio', 'href', 'xlink:href'],
-  linearGradient: ['x1', 'y1', 'x2', 'y2', 'gradientUnits', 'gradientTransform', 'spreadMethod', 'href', 'xlink:href'],
-  radialGradient: ['cx', 'cy', 'r', 'fx', 'fy', 'fr', 'gradientUnits', 'gradientTransform', 'spreadMethod', 'href', 'xlink:href'],
-  stop: ['offset'],
-  filter: ['x', 'y', 'width', 'height', 'filterUnits', 'primitiveUnits'],
-  feBlend: ['in', 'in2', 'mode', 'result', 'x', 'y', 'width', 'height'],
-  feColorMatrix: ['in', 'type', 'values', 'result', 'x', 'y', 'width', 'height'],
-  feComponentTransfer: ['in', 'result', 'x', 'y', 'width', 'height'],
-  feComposite: ['in', 'in2', 'operator', 'k1', 'k2', 'k3', 'k4', 'result', 'x', 'y', 'width', 'height'],
-  feConvolveMatrix: ['in', 'order', 'kernelMatrix', 'divisor', 'bias', 'targetX', 'targetY', 'edgeMode', 'preserveAlpha', 'result', 'x', 'y', 'width', 'height'],
-  feDiffuseLighting: ['in', 'surfaceScale', 'diffuseConstant', 'result', 'x', 'y', 'width', 'height'],
-  feDisplacementMap: ['in', 'in2', 'scale', 'xChannelSelector', 'yChannelSelector', 'result', 'x', 'y', 'width', 'height'],
-  feDistantLight: ['azimuth', 'elevation'],
-  feDropShadow: ['in', 'dx', 'dy', 'stdDeviation', 'result', 'x', 'y', 'width', 'height'],
-  feFlood: ['result', 'x', 'y', 'width', 'height'],
-  feFuncA: ['type', 'tableValues', 'slope', 'intercept', 'amplitude', 'exponent', 'offset'],
-  feFuncB: ['type', 'tableValues', 'slope', 'intercept', 'amplitude', 'exponent', 'offset'],
-  feFuncG: ['type', 'tableValues', 'slope', 'intercept', 'amplitude', 'exponent', 'offset'],
-  feFuncR: ['type', 'tableValues', 'slope', 'intercept', 'amplitude', 'exponent', 'offset'],
-  feGaussianBlur: ['in', 'stdDeviation', 'edgeMode', 'result', 'x', 'y', 'width', 'height'],
-  feImage: ['href', 'xlink:href', 'preserveAspectRatio', 'result', 'x', 'y', 'width', 'height'],
-  feMerge: ['result', 'x', 'y', 'width', 'height'],
-  feMergeNode: ['in'],
-  feMorphology: ['in', 'operator', 'radius', 'result', 'x', 'y', 'width', 'height'],
-  feOffset: ['in', 'dx', 'dy', 'result', 'x', 'y', 'width', 'height'],
-  fePointLight: ['x', 'y', 'z'],
-  feSpecularLighting: ['in', 'surfaceScale', 'specularConstant', 'specularExponent', 'result', 'x', 'y', 'width', 'height'],
-  feSpotLight: ['x', 'y', 'z', 'pointsAtX', 'pointsAtY', 'pointsAtZ', 'specularExponent', 'limitingConeAngle'],
-  feTile: ['in', 'result', 'x', 'y', 'width', 'height'],
-  feTurbulence: ['baseFrequency', 'numOctaves', 'seed', 'stitchTiles', 'type', 'result', 'x', 'y', 'width', 'height'],
-  animate: smilAttributeNames,
-  animateMotion: [...smilAttributeNames, 'path', 'keyPoints', 'rotate', 'origin'],
-  animateTransform: [...smilAttributeNames, 'type'],
-  set: smilAttributeNames,
-  mpath: ['href', 'xlink:href'],
-  discard: ['begin', 'href', 'xlink:href']
+  use: referenceAttributeNames,
+  a: referenceAttributeNames,
+  image: referenceAttributeNames,
+  textPath: referenceAttributeNames,
+  pattern: referenceAttributeNames,
+  linearGradient: referenceAttributeNames,
+  radialGradient: referenceAttributeNames,
+  feImage: referenceAttributeNames,
+  animate: referenceAttributeNames,
+  animateMotion: referenceAttributeNames,
+  animateTransform: referenceAttributeNames,
+  set: referenceAttributeNames,
+  mpath: referenceAttributeNames,
+  discard: referenceAttributeNames
 }
