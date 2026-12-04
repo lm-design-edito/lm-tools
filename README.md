@@ -102,9 +102,12 @@ concept came back as three modules — `utils/intersection`, `utils/visibility` 
 a block, and that rebuild answered it; what the name still covers is a trigger other than
 viewport visibility, which is a subject of its own and has never been tried.
 
-**What is left here before lm-link's publication is a release.** `0.5.42` is the published
-version, and `deepSelect` and `watchSelection` were rewritten after it, so nothing
-consumes either. The `css` / `html` question stays parked, and so does the reading-order
+**What is left here before lm-link's publication is a release.** `0.10.0` is the published
+version, and `[latest]` has accumulated since: the ISO-8601 week support, the duration
+scale, `stripDiacritics`, and the SVG floor — `agnostic/sanitization/svg`,
+`components/Svg` and `components/Icon`. `0.11.0` is the shape that fits, the additions
+carrying one behaviour change with them: the `do-*` effects' default duration moved from
+1s to 800ms. The `css` / `html` question stays parked, and so does the reading-order
 audit.
 
 **A real incompatibility surfaced in `src/styles/`'s composite custom properties,
@@ -279,102 +282,57 @@ now. Nothing has shipped against the old shape, lm-link never having been deploy
 the break is theoretical, but it is a behaviour change for module authors and the next
 version number should say so.
 
-## `Icon` — the concept, and where the discussion stands
+## `sanitizeSvg`, `Svg` and `Icon` — what shipped, and what is parked
 
-Opened on 2026-11-27, and the component folder is still the empty `_WIP_Icon`. Nothing
-is written yet, on purpose: the roadmap row says a concept is owed before anything is
-drawn, and this is it. **Two things block it**, both answered by the CSP test format
-drafted in lm-formats — see the workspace roadmap's first row.
+Shipped on 2026-12-03 and 2026-12-04: `agnostic/sanitization/svg`, `components/Svg` and
+`components/Icon`. The concept section this replaces was written before any of it existed,
+and several of its conclusions did not survive the build — what follows is what the code
+does, and what is left.
 
-### What the API should look like
+**The three layers.** `sanitizeSvg(inputString, options)` parses an untrusted source
+inertly as XML and rebuilds it node by node in the SVG namespace, so nothing in it ever
+meets a live parser. Four invariants hold whatever the options say: no `script` or
+`handler` element, no attribute whose name starts with `on`, no `javascript:`,
+`vbscript:` or `data:text/html` value, and every `id` renamed with its fragment references
+rewritten, so two drawings on one page cannot collide on `url(#a)`. `Svg` fetches or reads
+a source, sanitizes it, and adopts the nodes into its own root — which **is** the `<svg>`,
+with no wrapper. `Icon` resolves a name against a registry manifest and renders `Svg`.
 
-```tsx
-<Icon
-  registryRootUrl='https://some-icons-root.com'
-  name='left-arrow'
-  size={24} />
-```
+**What the earlier sketch got wrong.** Per-size files are a file selector after all, not
+only an optical nicety: `size` picks a file and never sets a dimension, CSS keeping the
+rendered box. The measuring machinery is in, as `size='auto'`, with a `ResizeObserver` on
+the root. The registry is a manifest of `name → { canonical, sizes }` rather than a
+convention over `<name>.<size>.svg`, since a component has no business deciding someone
+else's file layout. The selection rule is one line — **a drawing is scaled up, never
+down** — so the largest file at or below the size asked for wins, and the canonical one
+when nothing sits that low. Named size steps (`'m'` for 24) were dropped: a registry
+publishes pixels, and a consumer's own vocabulary is a floor above. And the sanitizer
+enforces no registry contract: `.bg`, `.fill-1..3` and the ban on `stroke` are an
+editorial convention, which a generic sanitizer has no opinion about.
 
-The registry is a flat set of files reachable by convention:
-`<root>/<name>.<size>.svg`, so `left-arrow.24.svg`. Every icon is a square and an SVG,
-no exception. lm-link hands each `Icon` the root URL, which an article never writes —
-it comes from a global `config` rule.
+**Nothing here knows about any particular registry.** `registryUrl` has no default, and the
+root URL belongs to the passerelle floor above.
 
-**The size scale, to settle**: 8 `xxs`, 12 `xs`, 16 `s`, 24 `m`, 32 `l`, 48 `xl`,
-64 `xxl`. It matches the ladders the library already uses, and `size` should accept both
-spellings — `24` and `'m'`.
+### What is parked
 
-**The registry's own contract**, which lm-link then relies on: the background is a
-`.bg` rectangle spanning the `viewBox`; shapes carry no `stroke`, ever; and a shape wears
-one of `.fill-1`, `.fill-2`, `.fill-3` — three colours per icon at most, which is
-enough. Whether a plain `background-color` on the `<svg>` could replace the `.bg` rect is
-open, but the rect stays for now: a background fills the element box where the rect fills
-the `viewBox`, and the two diverge as soon as `preserveAspectRatio` leaves padding.
-
-### The mechanism, and what was argued against
-
-The starting point is new-app's `components/Svg`: `fetch` the file, parse it, render it as
-DOM nodes. Four things were argued, and the second and third are the ones that change the
-design.
-
-**A manifest rather than a probing walk.** Looking for `left-arrow.24.svg`, then `.32`,
-then the bare name is up to seven requests and six 404s per missing icon. One `index.json`
-at the registry root — name to available sizes — fetched once turns resolution into a
-lookup, and fails loudly on a name that does not exist where a walk ends silently on a
-generic.
-
-**Per-size files are an optical feature, not a technical one.** An SVG scales for free, so
-a dedicated `.12.svg` only earns its place when the drawing is redesigned small — fewer
-details, a thicker bar — and `stroke` being banned removes half of what usually needs
-that. So the size-less file is the normal case and `.NN.svg` the exception, which is the
-opposite of the first sketch. `size` is then the rendered box, not a file selector.
-
-**Which removes the measuring machinery.** Without `size`, let CSS size it and render the
-generic file: no preload-then-swap, no `ResizeObserver` per instance, and no
-stretch-but-not-shrink rule to document. That mechanism costs an observer per icon, a
-second request on most of them and a visible swap after layout, to choose between two
-files that are identical on nearly every icon. A caller who knows the box says so with
-`size`.
-
-**A sanitizer, because « we control the source » is not a defence.** Injected markup gets
-DOM privileges: `onload=` on a shape, `<foreignObject>`, an `xlink:href="javascript:"`, a
-`<use>` pointing elsewhere. One bad deploy or one stale ACL on the bucket and that is
-arbitrary script inside every article. So `DOMParser`, a whitelist walk over element and
-attribute names — no `on*`, no `href` — and the nodes imported rather than handed to
-`dangerouslySetInnerHTML`. Forty testable lines, in the agnostic layer, and while it is
-there it can enforce the registry contract: warn on a `stroke`, warn on a shape carrying
-none of the three fill classes.
-
-**On performance, one of the three worries is real and it is small.** Fifty inline SVGs of
-a few nodes each are nothing beside one editorial page's images. The usual dedupe — a
-sprite plus `<use>` — cannot be repainted per instance from outside, so inline duplication
-is exactly the price of theming, and it is the right price. The other two go with the
-measuring.
-
-### The CSP question, and why it is no longer the blocker
-
-The route is `fetch`, which answers to the host page's `connect-src` — not to CORS, which
-is the bucket's own say, and not to `img-src`, which is why images from anywhere always
-worked. new-app's `Svg` still carries the workaround: `07d2570`, 2023-06-10, « quick fix
-for loading svgs via `data-img:` pattern (cf content security policy) », shipped in
-`v0.1.18.0`. A `data:` URI carries the file's text in the URL and is decoded in JS, so
-there is no request and no directive to violate — which is why it worked, and why it is
-bundling done by hand.
-
-**That origin is reachable today.** Several published formats call
-`fetch('https://assets-decodeurs.lemonde.fr/sheets/…')`, and `2407-dec-legislatives`'s
-`snippet-full.html` does it from inside a lemonde.fr page. The scrllgngn modules prove
-less than it looks — a dynamic `import()` answers to `script-src` — but the sheets calls
-are `connect-src`, in production. So the 2023 failure was most likely an older CSP since
-relaxed, or a missing `Access-Control-Allow-Origin` on the bucket, which fails a `fetch`
-the same way.
-
-So the registry stands, and bundling the set into lm-link — eight kilobytes for twenty
-icons, no network, no CSP, no loading state — stays the fallback rather than the
-recommendation. What the test format has to come back with: whether an `.svg` under
-`assets-decodeurs` can be fetched from a published article, what headers the bucket serves
-on it (`access-control-allow-origin`, and `content-type: image/svg+xml` rather than
-`application/octet-stream`), and what the console says when it refuses.
+- **CSS is not inspected.** `dangerouslyAllowStyleElement` and
+  `dangerouslyAllowStyleAttribute` let it through whole, and a `<style>` inside an inline
+  SVG is not scoped to that SVG — it reaches the host document. Doing it properly means
+  parsing the CSS, scoping its selectors and filtering `url()` and `@import`. Two
+  `// [WIP]` notes sit on the options.
+- **An allowed animation element can write any attribute of its target**, event handlers
+  included, and its `attributeName` is not checked against the target's own allowlist. The
+  hole is open only under `dangerouslyAllowAnimationElements`.
+- **No fidelity corpus.** The tests check structure — what survives, what is removed — and
+  nothing checks that a sanitized drawing still looks like the original. Puppeteer is
+  already a dependency here.
+- **The limits are guesses**: depth 32, 10000 output nodes, 10000 characters per attribute
+  value, 1000000 characters of source. None was measured against a real corpus.
+- **An auto-sized icon loads twice on first paint.** The root belongs to `Svg`, so the
+  first element to measure exists only once something has loaded: `Icon` loads the
+  canonical file, measures, then swaps. HTTP-cached from then on, and only under `'auto'`.
+- **No debounce on the observer.** A slow drag across several published sizes fetches each
+  file it crosses, bounded by how many sizes the registry holds.
 
 ## Les payloads de handlers — ce qui reste ouvert
 
