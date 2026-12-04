@@ -40,8 +40,6 @@ import cssModule from './styles.module.css'
  * who cannot see it. Left out, the drawing is treated as decorative unless it labels itself.
  * @property onSanitized - Called with the sanitizer's full verdict, whatever came of it:
  * the removals and why a source was unusable, see {@link SanitizeSvgOutput}.
- * @property onIdsReplaced - Called with the name each of the drawing's `id`s was given,
- * which is how a consumer learns what to target.
  * @property onLoaded - Called once the drawing is in the document, with the root element.
  * @property onLoadFailed - Called when the drawing could not be fetched, or came back
  * unusable from the sanitizer.
@@ -54,7 +52,6 @@ export type Props = {
   idReplacements?: Record<string, string>
   ariaLabel?: string
   onSanitized?: (output: SanitizeSvgOutput) => void
-  onIdsReplaced?: (idReplacements: Record<string, string>) => void
   onLoaded?: (rootElement: SVGSVGElement) => void
   onLoadFailed?: (error: Error) => void
 }
@@ -75,7 +72,7 @@ export type Props = {
  *
  * Every `id` the drawing declares is then renamed after this component's own id, and what
  * points at one is rewritten to match, so two copies of a drawing never collide on
- * `url(#a)`. `onIdsReplaced` reports the names given.
+ * `url(#a)`. `idReplacements` pins the name of one, if a consumer needs to target it.
  *
  * ### Accessibility
  * A drawing nothing was said about is decorative: the root takes `aria-hidden` and
@@ -101,7 +98,6 @@ export const Svg: FunctionComponent<Props> = ({
   idReplacements,
   ariaLabel,
   onSanitized,
-  onIdsReplaced,
   onLoaded,
   onLoadFailed,
   className
@@ -112,8 +108,8 @@ export const Svg: FunctionComponent<Props> = ({
 
   // Read from the effects below, so a handler passed as an inline arrow does not
   // re-trigger a fetch on every render.
-  const handlersRef = useRef({ onSanitized, onIdsReplaced, onLoaded, onLoadFailed })
-  handlersRef.current = { onSanitized, onIdsReplaced, onLoaded, onLoadFailed }
+  const handlersRef = useRef({ onSanitized, onLoaded, onLoadFailed })
+  handlersRef.current = { onSanitized, onLoaded, onLoadFailed }
 
   // State
   const [loadState, setLoadState] = useState<LoadState>('loading')
@@ -173,7 +169,7 @@ export const Svg: FunctionComponent<Props> = ({
       handlersRef.current.onLoadFailed?.(new Error(output.errorMessage ?? 'source yielded no drawing'))
       return
     }
-    handlersRef.current.onIdsReplaced?.(replaceIds(svgElement, replaceIdsOptions))
+    replaceIds(svgElement, replaceIdsOptions)
     setDrawing({
       svgElement,
       className: svgElement.getAttribute('class'),
