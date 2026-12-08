@@ -158,8 +158,7 @@ export const Icon: FunctionComponent<Props> = ({
     setObservedSize(observedWidth > 0 ? observedWidth : null)
   }
 
-  // The root is Svg's, so this is the first moment there is an element to measure: an
-  // auto-sized icon loads its canonical file, then follows what the layout gave it.
+  // The root is Svg's, so a loaded drawing is the first element there is to measure.
   const handleLoaded = (rootElement: SVGSVGElement): void => {
     handlersRef.current.onLoaded?.(rootElement)
     if (size !== 'auto' || observerRef.current !== null) return
@@ -196,8 +195,6 @@ async function readRegistry (registryUrl: string): Promise<IconRegistry> {
   if (pendingRegistry !== undefined) return await pendingRegistry
   const requestedRegistry = requestRegistry(registryUrl)
   registryPromises.set(registryUrl, requestedRegistry)
-  // A failure is forgotten rather than kept, so one bad moment does not stop every icon
-  // on the page from ever resolving.
   void requestedRegistry.catch(() => { registryPromises.delete(registryUrl) })
   return await requestedRegistry
 }
@@ -270,8 +267,6 @@ function readChosenSize (
   const largestAtOrBelow = sizesAtOrBelow[sizesAtOrBelow.length - 1]
   if (largestAtOrBelow !== undefined) return largestAtOrBelow
   if (hasCanonicalFile) return null
-  // Nothing to scale up and no canonical file: the smallest is the one scaling down the
-  // registry leaves no way around, and onResolved says so with chosenSize above requestedSize.
   return availableSizes[0] ?? null
 }
 
