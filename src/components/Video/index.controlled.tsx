@@ -510,7 +510,7 @@ export const ControlledVideo: FunctionComponent<Props> = ({
   const volumeRangeClss = c('volume-range')
   const playbackRateRangeClss = c('playback-rate-range')
   const playbackRateClss = c('playback-rate')
-  const progressClss = c('progress')
+  const timesClss = c('times')
   const currentTimeClss = c('current-time')
   const totalTimeClss = c('total-time')
   const timelineClss = c('timeline')
@@ -674,8 +674,8 @@ export const ControlledVideo: FunctionComponent<Props> = ({
       <span className={playbackRateClss}>{playbackRate}</span>
     </div>
 
-    {/* Progress */}
-    <div className={progressClss}>
+    {/* Times */}
+    <div className={timesClss}>
       {/* Current time */}
       <span className={currentTimeClss}>
         {formatDuration(currentTimeMs, timeFormat)}
