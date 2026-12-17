@@ -30,6 +30,8 @@ import {
   type DisclaimerActionDomain
 } from './types.js'
 
+export { publicClassName }
+
 /**
  * Props for the {@link Disclaimer} component.
  *

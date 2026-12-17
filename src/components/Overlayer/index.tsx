@@ -20,6 +20,8 @@ import type { VisibilityProps } from '../utils/visibility/types.js'
 import { overlayer as publicClassName } from '../public-classnames.js'
 import cssModule from './styles.module.css'
 
+export { publicClassName }
+
 /**
  * Describes a single overlay positioned over the base content.
  *

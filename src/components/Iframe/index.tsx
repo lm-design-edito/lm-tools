@@ -21,6 +21,8 @@ import type { VisibilityProps } from '../utils/visibility/types.js'
 import { iframe as publicClassName } from '../public-classnames.js'
 import cssModule from './styles.module.css'
 
+export { publicClassName }
+
 const innerAutoHeightNotifier = (messageType: string): string => `<script>
   (() => {
     const notify = () => {

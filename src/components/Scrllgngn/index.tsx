@@ -69,6 +69,8 @@ import {
 } from './utils.js'
 import cssModule from './styles.module.css'
 
+export { publicClassName }
+
 /**
  * Common properties shared by all block types.
  *

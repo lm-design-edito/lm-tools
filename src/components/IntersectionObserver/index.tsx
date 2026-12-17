@@ -22,6 +22,8 @@ import {
 import { intersectionObserver as publicClassName } from '../public-classnames.js'
 import cssModule from './styles.module.css'
 
+export { publicClassName }
+
 /**
  * Props for the IntersectionObserverComponent.
  *

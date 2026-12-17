@@ -21,6 +21,8 @@ import { useVisibilityTriggers } from '../utils/visibility/index.js'
 import type { VisibilityProps } from '../utils/visibility/types.js'
 import cssModule from './styles.module.css'
 
+export { publicClassName }
+
 /**
  * Props for the ShadowRootComponent.
  *

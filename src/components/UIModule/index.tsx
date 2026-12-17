@@ -21,6 +21,8 @@ import type { VisibilityProps } from '../utils/visibility/types.js'
 import { uiModule as publicClassName } from '../public-classnames.js'
 import cssModule from './styles.module.css'
 
+export { publicClassName }
+
 /**
  * Describes the contract a dynamically imported UI module must satisfy. Only `init`
  * is required; every member present is validated at runtime after the import resolves.

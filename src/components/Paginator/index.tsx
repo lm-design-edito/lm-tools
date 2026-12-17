@@ -22,6 +22,8 @@ import type { VisibilityProps } from '../utils/visibility/types.js'
 import { paginator as publicClassName } from '../public-classnames.js'
 import cssModule from './styles.module.css'
 
+export { publicClassName }
+
 /**
  * State associated with a single page slot.
  *

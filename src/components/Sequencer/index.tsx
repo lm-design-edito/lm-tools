@@ -38,6 +38,8 @@ import {
   resolveEasing
 } from './utils.js'
 
+export { publicClassName }
+
 type DirectionProps =
   | { reverse?: boolean, alternate?: undefined }
   | { reverse?: undefined, alternate?: boolean }

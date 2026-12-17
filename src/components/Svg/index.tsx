@@ -25,6 +25,8 @@ import type { CompIdProps } from '../utils/comp-id/types.js'
 import { svg as publicClassName } from '../public-classnames.js'
 import cssModule from './styles.module.css'
 
+export { publicClassName }
+
 /**
  * Props for the {@link Svg} component.
  *

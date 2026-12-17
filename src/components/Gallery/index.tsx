@@ -43,6 +43,8 @@ import {
 } from './utils.js'
 import cssModule from './styles.module.css'
 
+export { publicClassName }
+
 // Enough to clear the sideways jitter at the start of a vertical swipe, short of a
 // deliberate nudge: under it, a horizontal movement is not read as an intent.
 const HORIZONTAL_INTENT_PX = 8

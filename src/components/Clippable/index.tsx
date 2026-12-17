@@ -21,6 +21,8 @@ import type { VisibilityProps } from '../utils/visibility/types.js'
 import { clippable as publicClassName } from '../public-classnames.js'
 import cssModule from './styles.module.css'
 
+export { publicClassName }
+
 /** How long the `clipped` modifier stays on after a successful write. */
 const clippedModifierDurationMs = 3000
 

@@ -31,6 +31,8 @@ import {
 } from './utils.js'
 import cssModule from './styles.module.css'
 
+export { publicClassName }
+
 /**
  * Props for the {@link ScrollTracker} component.
  *

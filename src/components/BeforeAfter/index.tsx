@@ -21,6 +21,8 @@ import {
   type Props as ControlledProps
 } from './index.controlled.js'
 
+export { beforeAfter as publicClassName } from '../public-classnames.js'
+
 /**
  * Pointer ratios are stretched by this much on each side before becoming the
  * divider position, so the very edges stay reachable without having to land the

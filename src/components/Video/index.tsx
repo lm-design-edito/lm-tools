@@ -29,6 +29,8 @@ import {
   type Props as ControlledProps
 } from './index.controlled.js'
 
+export { video as publicClassName } from '../public-classnames.js'
+
 /**
  * Props for the {@link Video} component.
  *

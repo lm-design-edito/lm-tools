@@ -24,6 +24,8 @@ import type {
   IconResolution
 } from './types.js'
 
+export { publicClassName }
+
 /**
  * Props for the {@link Icon} component.
  *

@@ -24,6 +24,8 @@ import type { VisibilityProps } from '../utils/visibility/types.js'
 import { select as publicClassName } from '../public-classnames.js'
 import cssModule from './styles.module.css'
 
+export { publicClassName }
+
 /**
  * Props for the {@link Select} component.
  *

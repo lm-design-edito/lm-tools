@@ -21,6 +21,8 @@ import type { VisibilityProps } from '../utils/visibility/types.js'
 import { resizeObserver as publicClassName } from '../public-classnames.js'
 import cssModule from './styles.module.css'
 
+export { publicClassName }
+
 type ROEntryWithBoundingRect = {
   entry: ResizeObserverEntry
   boundingClientRect: DOMRect

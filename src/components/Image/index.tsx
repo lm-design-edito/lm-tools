@@ -18,6 +18,8 @@ import type { VisibilityProps } from '../utils/visibility/types.js'
 import { image as publicClassName } from '../public-classnames.js'
 import cssModule from './styles.module.css'
 
+export { publicClassName }
+
 /**
  * Describes a single responsive image source for use in a `<picture>` element.
  *
