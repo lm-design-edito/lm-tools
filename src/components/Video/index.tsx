@@ -13,6 +13,8 @@ import {
 } from '../utils/commands/index.js'
 import { useCompId } from '../utils/comp-id/index.js'
 import { useDisclosure } from '../utils/disclosure/index.js'
+import { useReducedMotion } from '../utils/reduced-motion/index.js'
+import type { ReducedMotionProps } from '../utils/reduced-motion/types.js'
 import { useVisibilityTriggers } from '../utils/visibility/index.js'
 import type { VisibilityProps } from '../utils/visibility/types.js'
 import {
@@ -89,8 +91,9 @@ export type Props = {
 }
   & Omit<
     ControlledProps,
-    'isVisible' | 'rootRef' | 'videoRef'
+    'isVisible' | 'isReducedMotion' | 'rootRef' | 'videoRef'
   >
+  & ReducedMotionProps
   & VisibilityProps
 
 /**
@@ -123,6 +126,15 @@ export type Props = {
  * from a verb, not from the play button — and the component sends nothing. The playback
  * state is kept all the same, so dismissing the panel lands the reader on what the
  * article asked for rather than on a stopped video.
+ *
+ * ### Reduced motion
+ * Under reduced motion — see {@link ReducedMotionProps} — nothing starts playback on
+ * its own: `autoPlay` and an `automatic` `play` command are withheld. A user's gesture
+ * starts it until the next pause — the play button, a click on the picture, the
+ * element's own controls, a `play` command with the `user` origin — and the `play` prop
+ * does too unless the behavior is strict. Playback that started on its own stops when
+ * the preference turns on. The root carries `--reduced-motion`, for a stylesheet that
+ * wants to show the poster rather than a still first frame.
  *
  * ### Commands
  * - `play` / `pause`, `loud` / `mute` — the four states a reader's buttons also reach.
@@ -166,6 +178,7 @@ export const Video: FunctionComponent<Props> = ({
   visibilityRootMargin,
   visibilityOnAfterMs,
   visibilityOffAfterMs,
+  reducedMotionBehavior,
   play,
   volume,
   mute,
@@ -213,6 +226,11 @@ export const Video: FunctionComponent<Props> = ({
   // is forwarded, so the reader lands on what they had rather than on a mount value.
   const { isDisclosed } = useDisclosure()
 
+  const { isReducedMotion, isControlledMotionAllowed } = useReducedMotion(reducedMotionBehavior)
+  const [isStartedByUser, setIsStartedByUser] = useState(false)
+  const isMotionAllowed = !isReducedMotion
+    || (play === undefined ? isStartedByUser : isControlledMotionAllowed)
+
   // The reader's hand: touching a control hands its domain over for the mount, because
   // restarting against someone who just pressed pause is a hostility, not a surprise.
 
@@ -253,8 +271,16 @@ export const Video: FunctionComponent<Props> = ({
   // What is left in each verb is the one refusal the command layer cannot make for it:
   // a value that arrived as a prop belongs to the parent, and not even `force` takes it.
   useCommands(compId, {
-    play: () => { if (play === undefined) setInternalPlay(true) },
-    pause: () => { if (play === undefined) setInternalPlay(false) },
+    play: ({ origin }) => {
+      if (play !== undefined) return
+      if (origin === 'user') setIsStartedByUser(true)
+      setInternalPlay(true)
+    },
+    pause: () => {
+      if (play !== undefined) return
+      setIsStartedByUser(false)
+      setInternalPlay(false)
+    },
     loud: () => { if (mute === undefined) setInternalMute(false) },
     mute: () => { if (mute === undefined) setInternalMute(true) },
     volume: ({ args }) => {
@@ -290,10 +316,13 @@ export const Video: FunctionComponent<Props> = ({
   })
 
   // Intrinsic event handlers
+  // Nothing here asks the element to play while motion is withheld, so a play it reports
+  // then came from its own controls: a user's gesture.
   const handleOnPlayEvent: ReactEventHandler<HTMLVideoElement> = useCallback((e) => {
     controlledProps.onPlay?.(e)
+    if (!isMotionAllowed) setIsStartedByUser(true)
     setInternalPlay(true)
-  }, [controlledProps.onPlay])
+  }, [controlledProps.onPlay, isMotionAllowed])
 
   const handleOnPauseEvent: ReactEventHandler<HTMLVideoElement> = useCallback((e) => {
     setInternalPlay(false)
@@ -332,12 +361,14 @@ export const Video: FunctionComponent<Props> = ({
   const handlePlayButtonClick = useCallback<NonNullable<Props['onPlayButtonClicked']>>(payload => {
     onPlayButtonClicked?.(payload)
     surrender('playback')
+    setIsStartedByUser(true)
     setInternalPlay(true)
   }, [onPlayButtonClicked, surrender])
 
   const handlePauseButtonClick = useCallback<NonNullable<Props['onPauseButtonClicked']>>(payload => {
     onPauseButtonClicked?.(payload)
     surrender('playback')
+    setIsStartedByUser(false)
     setInternalPlay(false)
   }, [onPauseButtonClicked, surrender])
 
@@ -346,6 +377,7 @@ export const Video: FunctionComponent<Props> = ({
   const handleVideoClick = useCallback<NonNullable<Props['onVideoClicked']>>(payload => {
     onVideoClicked?.(payload)
     surrender('playback')
+    setIsStartedByUser(!payload.isPlaying)
     setInternalPlay(!payload.isPlaying)
   }, [onVideoClicked, surrender])
 
@@ -414,8 +446,9 @@ export const Video: FunctionComponent<Props> = ({
     rootRef={rootRef}
     videoRef={videoRef}
     isVisible={isVisible}
-    autoPlay={isDisclosed ? controlledProps.autoPlay : false}
-    play={(play ?? internalPlay) && !isTimeControlled && isDisclosed}
+    isReducedMotion={isReducedMotion}
+    autoPlay={isDisclosed && isMotionAllowed ? controlledProps.autoPlay : false}
+    play={(play ?? internalPlay) && !isTimeControlled && isDisclosed && isMotionAllowed}
     volume={volume ?? internalVolume}
     mute={mute ?? internalMute}
     playbackRate={playbackRate ?? internalPlaybackRate}

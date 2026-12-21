@@ -156,6 +156,8 @@ export type Props = {
   // Whether the component has settled into view, as the layer above measures it.
   // `undefined` while nothing asks, which is why the modifier never appears unasked.
   isVisible?: boolean
+  // Whether reduced motion applies, as the layer above resolves it.
+  isReducedMotion?: boolean
   // The `<video>` itself, for a caller reaching it outside a handler — a seek on a
   // viewport instruction. Given one, this component uses it instead of its own.
   videoRef?: RefObject<HTMLVideoElement | null>
@@ -298,6 +300,7 @@ export const ControlledVideo: FunctionComponent<Props> = ({
   className,
   rootRef,
   isVisible,
+  isReducedMotion,
   videoRef: givenVideoRef,
   ...intrinsicVideoAttributes
 }) => {
@@ -459,6 +462,7 @@ export const ControlledVideo: FunctionComponent<Props> = ({
     // A capability rather than a state, as the lightbox's `--open-on-click` is: a surface
     // that answers a click has to be able to say so with a cursor.
     'toggle-play-on-click': togglePlayOnClick === true,
+    'reduced-motion': isReducedMotion === true,
     visible: isVisible === true
   }), className)
 
