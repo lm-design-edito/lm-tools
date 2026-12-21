@@ -13,6 +13,7 @@ import type {
 import { clss } from '../../agnostic/css/clss/index.js'
 import { mergeClassNames } from '../../agnostic/css/merge-class-names/index.js'
 import { absoluteModulo } from '../../agnostic/numbers/absolute-modulo/index.js'
+import { clamp } from '../../agnostic/numbers/clamp/index.js'
 import {
   compIdAttribute,
   useCompId
@@ -24,6 +25,9 @@ import { infiniteStrip as publicClassName } from '../public-classnames.js'
 import cssModule from './styles.module.css'
 
 export { publicClassName }
+
+// A safety net under the unbounded check: no layout should ever need this many.
+const MAXIMUM_COPIES_COUNT = 50
 
 /**
  * Props for the InfiniteStrip component.
@@ -60,7 +64,8 @@ export type Props = {
  *   `aria-hidden` and `inert`.
  * - `item` — one per child.
  *
- * Root modifiers: `horizontal`, `vertical`, `no-user-scroll`, `measured`, `visible`.
+ * Root modifiers: `horizontal`, `vertical`, `no-user-scroll`, `measured`, `unbounded`,
+ * `visible`.
  *
  * ### Data attributes
  * `data-period` — the period, as a plain number of pixels.
@@ -78,6 +83,11 @@ export type Props = {
  * @remarks
  * The period is the distance from the first item to its first copy, gap included, read
  * whenever the root or an item changes size — so a late image or font lands right.
+ *
+ * **The strip needs a bounded length on its axis** — a width it does not take from its
+ * content, a height in `vertical`. A root that grows with what it holds would ask for
+ * more copies at every measure: it is detected instead, kept to a single copy, flagged
+ * `--unbounded` and warned about once in the console. Copies never exceed fifty.
  */
 export const InfiniteStrip: FunctionComponent<Props> = ({
   compId: givenCompId,
@@ -101,7 +111,9 @@ export const InfiniteStrip: FunctionComponent<Props> = ({
   const originalSetRef = useRef<HTMLDivElement>(null)
   const firstCopyRef = useRef<HTMLDivElement>(null)
   const periodRef = useRef<number | null>(null)
+  const hasWarnedUnboundedRef = useRef(false)
   const [period, setPeriod] = useState<number | null>(null)
+  const [isUnbounded, setIsUnbounded] = useState(false)
   const [copiesCount, setCopiesCount] = useState(1)
   const childrenCount = Children.count(children)
   const isHorizontal = orientation === 'horizontal'
@@ -139,10 +151,34 @@ export const InfiniteStrip: FunctionComponent<Props> = ({
       ? copiedItemRect.left - itemRect.left
       : copiedItemRect.top - itemRect.top
     if (measuredPeriod <= 0) return
-    const viewportLength = isHorizontal ? rootElement.clientWidth : rootElement.clientHeight
     periodRef.current = measuredPeriod
     setPeriod(measuredPeriod)
-    setCopiesCount(Math.ceil(viewportLength / measuredPeriod) + 2)
+    const viewportLength = isHorizontal ? rootElement.clientWidth : rootElement.clientHeight
+    const lastItem = rootElement.lastElementChild?.lastElementChild ?? firstItem
+    const lastItemRect = lastItem.getBoundingClientRect()
+    const rootStyle = window.getComputedStyle(rootElement)
+    const contentLength = isHorizontal
+      ? lastItemRect.right - itemRect.left + parseFloat(rootStyle.paddingLeft) + parseFloat(rootStyle.paddingRight)
+      : lastItemRect.bottom - itemRect.top + parseFloat(rootStyle.paddingTop) + parseFloat(rootStyle.paddingBottom)
+    // A root exactly as long as its content takes its length from it, so more copies
+    // would only lengthen it: the measure would never settle.
+    const isRootFollowingContent = Math.abs(viewportLength - contentLength) <= 1
+    setIsUnbounded(isRootFollowingContent)
+    if (isRootFollowingContent) {
+      if (!hasWarnedUnboundedRef.current) {
+        hasWarnedUnboundedRef.current = true
+        // eslint-disable-next-line no-console
+        console.warn(`InfiniteStrip needs a bounded ${isHorizontal ? 'width' : 'height'}: its root grows with its content, so it is kept to a single copy`)
+      }
+      setCopiesCount(1)
+      return
+    }
+    const wantedCopiesCount = Math.ceil(viewportLength / measuredPeriod) + 2
+    if (wantedCopiesCount > MAXIMUM_COPIES_COUNT) {
+      // eslint-disable-next-line no-console
+      console.warn(`InfiniteStrip asked for ${wantedCopiesCount} copies, capped at ${MAXIMUM_COPIES_COUNT}`)
+    }
+    setCopiesCount(clamp(wantedCopiesCount, 1, MAXIMUM_COPIES_COUNT))
   }, [isHorizontal])
 
   // Fx. dep. childrenCount, measure - Measure again whenever a box changes size.
@@ -179,6 +215,7 @@ export const InfiniteStrip: FunctionComponent<Props> = ({
       'vertical': !isHorizontal,
       'no-user-scroll': noUserScroll === true,
       'measured': period !== null,
+      'unbounded': isUnbounded,
       'visible': isVisible === true
     }),
     className
