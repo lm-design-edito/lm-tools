@@ -93,16 +93,19 @@ export type Props = {
  * Root modifiers: `scrolling-itself`, `playing`, `ended`, `reduced-motion`, `visible`.
  *
  * ### Commands
- * - `play`, `pause` — inert while `play` arrived as a prop.
+ * - `play`, `pause` — inert while `play` arrived as a prop. Under reduced motion only a
+ *   `play` with the `user` origin starts it; `pause` is taken from anyone.
  *
  * @param props - Component properties.
  * @see {@link Props}
  * @returns A div wrapping `children`.
  *
  * @remarks
- * Under reduced motion — see {@link ReducedMotionProps} — `defaultPlay` is withheld,
- * while `play` and the `play` command still start it. It does not play behind an
- * undisclosed `Disclaimer`.
+ * Under reduced motion — see {@link ReducedMotionProps} — nothing starts it on its own:
+ * `defaultPlay` and an `automatic` `play` command are withheld, a `user` one starts it
+ * until the next `pause`, and the `play` prop does too unless the behavior is strict.
+ * Motion that started on its own stops when the preference turns on. It does not play
+ * behind an undisclosed `Disclaimer`.
  */
 export const AutoScroller: FunctionComponent<Props> = ({
   compId: givenCompId,
@@ -133,19 +136,20 @@ export const AutoScroller: FunctionComponent<Props> = ({
   // State
   const rootRef = useRef<HTMLDivElement>(null)
   const [internalPlay, setInternalPlay] = useState(defaultPlay ?? false)
-  const [isPlayRequested, setIsPlayRequested] = useState(false)
+  const [isStartedByUser, setIsStartedByUser] = useState(false)
   const [isEnded, setIsEnded] = useState(false)
   const { isDisclosed } = useDisclosure()
-  const { isReducedMotion } = useReducedMotion(reducedMotionBehavior)
+  const { isReducedMotion, isControlledMotionAllowed } = useReducedMotion(reducedMotionBehavior)
   const onLoopedRef = useRef(onLooped)
   onLoopedRef.current = onLooped
   const isHorizontal = orientation === 'horizontal'
   const isScrollingItself = targetSelector === undefined
-  const isPlayExplicit = play !== undefined || isPlayRequested
+  const isMotionAllowed = !isReducedMotion
+    || (play === undefined ? isStartedByUser : isControlledMotionAllowed)
   const isPlaying = (play ?? internalPlay)
     && !isEnded
     && isDisclosed
-    && (!isReducedMotion || isPlayExplicit)
+    && isMotionAllowed
 
   const isVisible = useVisibilityTriggers(compId, rootRef, {
     whenVisible,
@@ -178,12 +182,16 @@ export const AutoScroller: FunctionComponent<Props> = ({
 
   // Commands
   useCommands(compId, {
-    play: () => {
+    play: ({ origin }) => {
       if (play !== undefined) return
-      setIsPlayRequested(true)
+      if (origin === 'user') setIsStartedByUser(true)
       setInternalPlay(true)
     },
-    pause: () => { if (play === undefined) setInternalPlay(false) }
+    pause: () => {
+      if (play !== undefined) return
+      setIsStartedByUser(false)
+      setInternalPlay(false)
+    }
   })
 
   // State dispatch
