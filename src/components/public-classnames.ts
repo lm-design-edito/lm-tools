@@ -1,3 +1,4 @@
+export const autoScroller = 'lm-auto-scroller'
 export const beforeAfter = 'lm-before-after'
 export const button = 'lm-button'
 export const clippable = 'lm-clippable'
