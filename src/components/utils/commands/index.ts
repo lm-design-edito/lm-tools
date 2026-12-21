@@ -8,7 +8,8 @@ import { useDisclosure } from '../disclosure/index.js'
 import type {
   AddressedCommand,
   Command,
-  CommandActions
+  CommandActions,
+  CommandOrigin
 } from './types.js'
 
 const COMMAND_EVENT = 'lm-tools-command'
@@ -79,12 +80,19 @@ const surrenderedActions = new Map<string, Set<string>>()
 
 /**
  * Dispatches every command in `raw`, addressed to the sender when one names no target.
- * A command carrying a send limit is dropped once its origin, target and action have
+ * A command carrying a send limit is dropped once its sender, target and action have
  * been sent that many times — a count that lasts as long as the sender is mounted.
+ *
+ * `origin` defaults to `automatic`: a command counts as a user's only when its sender
+ * says a gesture sent it.
  */
-export function sendCommands (raw: string | string[], fromCompId: string): void {
+export function sendCommands (
+  raw: string | string[],
+  fromCompId: string,
+  origin: CommandOrigin = 'automatic'
+): void {
   const sendOne = (command: Command): void => {
-    const addressed: AddressedCommand = { ...command, target: command.target ?? fromCompId }
+    const addressed: AddressedCommand = { ...command, target: command.target ?? fromCompId, origin }
     const countKey = JSON.stringify([addressed.target, addressed.action])
     const senderCounts = sendCounts.get(fromCompId) ?? new Map<string, number>()
     const sentCount = senderCounts.get(countKey) ?? 0

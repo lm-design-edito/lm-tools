@@ -91,7 +91,7 @@ export function useVisibilityTriggers (
     if (!isDisclosed) return
     const commands = visible ? whenVisible : whenHidden
     if (commands === undefined) return
-    sendCommands(commands, compId)
+    sendCommands(commands, compId, 'automatic')
   })
 
   return isVisible
