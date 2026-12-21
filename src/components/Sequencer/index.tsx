@@ -24,6 +24,8 @@ import {
 import type { CompIdProps } from '../utils/comp-id/types.js'
 import { useCommands } from '../utils/commands/index.js'
 import { useDisclosure } from '../utils/disclosure/index.js'
+import { useReducedMotion } from '../utils/reduced-motion/index.js'
+import type { ReducedMotionProps } from '../utils/reduced-motion/types.js'
 import { useVisibilityTriggers } from '../utils/visibility/index.js'
 import type { VisibilityProps } from '../utils/visibility/types.js'
 import { sequencer as publicClassName } from '../public-classnames.js'
@@ -81,7 +83,8 @@ type DirectionProps =
  * the sequence ends.
  * @property onReachedLastItem - The item became the last one.
  *
- * No handler fires on mount. Plus the triggers of {@link VisibilityProps}.
+ * No handler fires on mount. Plus {@link ReducedMotionProps} and the triggers of
+ * {@link VisibilityProps}.
  */
 export type Props = {
   totalItems?: number
@@ -109,6 +112,7 @@ export type Props = {
   & ChildrenProps
   & ClassNameProps
   & CompIdProps
+  & ReducedMotionProps
   & VisibilityProps
 
 /**
@@ -138,9 +142,16 @@ export type Props = {
  *   the next item played whichever way the sequence runs.
  *
  * @remarks
+ * ### Reduced motion
+ * Under reduced motion — see {@link ReducedMotionProps} — nothing starts it on its own:
+ * `defaultPlay` and an `automatic` `play` command are withheld, a `user` one starts it
+ * until the next `pause`, and the `play` prop does too unless the behavior is strict.
+ * A sequence that started on its own stops when the preference turns on. A sequence
+ * that drives nothing moving — text swapped in place — is the case for `'ignore'`.
+ *
  * ### CSS elements
- * On the root: `--playing`, `--at-first`, `--at-last`, `--reverse`, `--ended` and
- * `--visible`, with `data-item`, `data-active-item`, `data-total-items`, `data-tempo`,
+ * On the root: `--playing`, `--at-first`, `--at-last`, `--reverse`, `--ended`,
+ * `--reduced-motion` and `--visible`, with `data-item`, `data-active-item`, `data-total-items`, `data-tempo`,
  * `data-lap`, `data-step`, and the same six numbers as `--lm-sequencer-*` custom
  * properties. `--at-first` / `--at-last` name items, so a pass's own ends are
  * `.--at-first:not(.--reverse)` and `.--at-last.--reverse`.
@@ -161,6 +172,7 @@ export const Sequencer: FunctionComponent<Props> = ({
   visibilityRootMargin,
   visibilityOnAfterMs,
   visibilityOffAfterMs,
+  reducedMotionBehavior,
   totalItems,
   itemMap,
   step,
@@ -235,7 +247,11 @@ export const Sequencer: FunctionComponent<Props> = ({
   // Read here rather than in the clock, so the modifier, the handler and the tempo all
   // say the same thing — and the step survives being withheld.
   const { isDisclosed } = useDisclosure()
-  const isPlaying = (play ?? internalPlay) && !isEnded && isDisclosed
+  const { isReducedMotion, isControlledMotionAllowed } = useReducedMotion(reducedMotionBehavior)
+  const [isStartedByUser, setIsStartedByUser] = useState(false)
+  const isMotionAllowed = !isReducedMotion
+    || (play === undefined ? isStartedByUser : isControlledMotionAllowed)
+  const isPlaying = (play ?? internalPlay) && !isEnded && isDisclosed && isMotionAllowed
 
   // A lap counter rather than a comparison of items: `onLooped` has to fire on the wrap
   // itself, and the item on either side of it says nothing about having crossed.
@@ -294,8 +310,16 @@ export const Sequencer: FunctionComponent<Props> = ({
   }
 
   useCommands(compId, {
-    play: () => { if (play === undefined) setInternalPlay(true) },
-    pause: () => { if (play === undefined) setInternalPlay(false) },
+    play: ({ origin }) => {
+      if (play !== undefined) return
+      if (origin === 'user') setIsStartedByUser(true)
+      setInternalPlay(true)
+    },
+    pause: () => {
+      if (play !== undefined) return
+      setIsStartedByUser(false)
+      setInternalPlay(false)
+    },
     direction: ({ args }) => {
       const arg = readArgument('direction', args)
       if (arg === null || reverse !== undefined) return
@@ -390,6 +414,7 @@ export const Sequencer: FunctionComponent<Props> = ({
     'at-last': itemsCount > 0 && item === itemsCount - 1,
     reverse: isReversed,
     ended: isEnded,
+    'reduced-motion': isReducedMotion,
     visible: isVisible === true
   }), className)
 
