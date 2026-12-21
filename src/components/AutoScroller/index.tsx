@@ -35,19 +35,19 @@ const END_TOLERANCE_PX = 1
 /**
  * Props for the AutoScroller component.
  *
- * @property targetSelector - Selects the element to scroll among the root's
- * descendants, first match. Left out, the root scrolls itself.
+ * @property targetSelector - Selects the elements to scroll among the root's
+ * descendants, every match. Left out, the root scrolls itself.
  * @property orientation - The axis scrolled along. Defaults to `'horizontal'`.
  * @property pixelsPerSecond - The speed, negative to scroll backwards. Defaults to `0`.
  * @property play - Controlled play state.
  * @property defaultPlay - Whether it plays from mount, in uncontrolled mode. Withheld
  * under reduced motion.
  * @property loop - Jumps back to the start on reaching the end, rather than stopping there.
- * @property onEnded - Reached the end, without `loop`.
- * @property onLooped - Jumped back to the start.
+ * @property onEnded - Every scrolled element reached its end, without `loop`.
+ * @property onLooped - A scrolled element jumped back to its start, once per jump.
  * @property onIsPlayingChanged - The effective play state changed, its drop at the end
  * included.
- * @property onIsEndedChanged - It reached the end, or left it.
+ * @property onIsEndedChanged - Every scrolled element reached its end, or one left it.
  * @property className - Added to the root element.
  * @property children - Rendered inside the root.
  *
@@ -73,8 +73,8 @@ export type Props = {
   & VisibilityProps
 
 /**
- * Scrolls an element at a constant speed while it plays: its own root, or the
- * descendant `targetSelector` picks.
+ * Scrolls elements at a constant speed while it plays: its own root, or every
+ * descendant `targetSelector` matches, all at the same speed.
  *
  * The position is held as a float and only its whole-pixel part is applied, through
  * `scrollBy` — so a slow speed never stalls on a browser that rounds the scroll
@@ -82,8 +82,12 @@ export type Props = {
  * does at every wrap, keeps looping under it.
  *
  * The reader is not meant to scroll by hand: the root's stylesheet takes the scroll
- * away when the root is the scrolled element — `--scrolling-itself` —, and a scrolled descendant is expected to
- * do the same — `noUserScroll` on an `InfiniteStrip`.
+ * away when the root is the scrolled element — `--scrolling-itself` —, and a scrolled
+ * descendant is expected to do the same — `noUserScroll` on an `InfiniteStrip`.
+ *
+ * Each scrolled element runs on its own: without `loop` it stops at its end, and the
+ * component is ended once all of them are; with `loop` each jumps back to its start
+ * when it gets there.
  *
  * ### CSS elements
  * Root modifiers: `scrolling-itself`, `playing`, `ended`, `reduced-motion`, `visible`.
@@ -154,10 +158,11 @@ export const AutoScroller: FunctionComponent<Props> = ({
     visibilityOffAfterMs
   })
 
-  const findScrolledElement = useCallback((): HTMLElement | null => {
+  const findScrolledElements = useCallback((): HTMLElement[] => {
     const rootElement = rootRef.current
-    if (rootElement === null || targetSelector === undefined) return rootElement
-    return rootElement.querySelector<HTMLElement>(targetSelector)
+    if (rootElement === null) return []
+    if (targetSelector === undefined) return [rootElement]
+    return Array.from(rootElement.querySelectorAll<HTMLElement>(targetSelector))
   }, [targetSelector])
 
   const readIsAtEnd = useCallback((scrolledElement: HTMLElement): boolean => {
@@ -190,47 +195,46 @@ export const AutoScroller: FunctionComponent<Props> = ({
 
   // Fx. dep. readIsAtEnd - A new speed or axis may point away from the end it stopped at.
   useEffect(() => {
-    const scrolledElement = findScrolledElement()
-    if (scrolledElement === null) return
-    setIsEnded(loop !== true && readIsAtEnd(scrolledElement))
-  }, [readIsAtEnd, loop, findScrolledElement])
+    const scrolledElements = findScrolledElements()
+    if (scrolledElements.length === 0) return
+    setIsEnded(loop !== true && scrolledElements.every(readIsAtEnd))
+  }, [readIsAtEnd, loop, findScrolledElements])
 
   // Fx. dep. isPlaying & the motion settings - The clock, one step per frame while playing.
   useEffect(() => {
     if (!isPlaying || pixelsPerSecond === 0) return
     let animationFrame: number | null = null
     let previousTimestamp: number | null = null
-    let pendingDistance = 0
+    const pendingDistances = new WeakMap<HTMLElement, number>()
+    const stepElement = (scrolledElement: HTMLElement, elapsedSeconds: number): void => {
+      if (loop !== true && readIsAtEnd(scrolledElement)) return
+      const pendingDistance = (pendingDistances.get(scrolledElement) ?? 0) + elapsedSeconds * pixelsPerSecond
+      const wholeDistance = Math.trunc(pendingDistance)
+      pendingDistances.set(scrolledElement, pendingDistance - wholeDistance)
+      if (wholeDistance !== 0) scrolledElement.scrollBy(isHorizontal ? { left: wholeDistance } : { top: wholeDistance })
+      if (loop !== true || !readIsAtEnd(scrolledElement)) return
+      const startPosition = pixelsPerSecond > 0
+        ? 0
+        : (isHorizontal
+            ? scrolledElement.scrollWidth - scrolledElement.clientWidth
+            : scrolledElement.scrollHeight - scrolledElement.clientHeight)
+      scrolledElement.scrollTo(isHorizontal ? { left: startPosition } : { top: startPosition })
+      onLoopedRef.current?.()
+    }
     const handleFrame = (timestamp: number): void => {
       animationFrame = requestAnimationFrame(handleFrame)
       const elapsedSeconds = previousTimestamp === null ? 0 : (timestamp - previousTimestamp) / 1000
       previousTimestamp = timestamp
-      const scrolledElement = findScrolledElement()
-      if (scrolledElement === null) return
-      pendingDistance += elapsedSeconds * pixelsPerSecond
-      const wholeDistance = Math.trunc(pendingDistance)
-      if (wholeDistance !== 0) {
-        pendingDistance -= wholeDistance
-        scrolledElement.scrollBy(isHorizontal ? { left: wholeDistance } : { top: wholeDistance })
-      }
-      if (!readIsAtEnd(scrolledElement)) return
-      if (loop === true) {
-        const startPosition = pixelsPerSecond > 0
-          ? 0
-          : (isHorizontal
-              ? scrolledElement.scrollWidth - scrolledElement.clientWidth
-              : scrolledElement.scrollHeight - scrolledElement.clientHeight)
-        scrolledElement.scrollTo(isHorizontal ? { left: startPosition } : { top: startPosition })
-        onLoopedRef.current?.()
-        return
-      }
-      setIsEnded(true)
+      const scrolledElements = findScrolledElements()
+      if (scrolledElements.length === 0) return
+      scrolledElements.forEach(scrolledElement => stepElement(scrolledElement, elapsedSeconds))
+      if (loop !== true && scrolledElements.every(readIsAtEnd)) setIsEnded(true)
     }
     animationFrame = requestAnimationFrame(handleFrame)
     return (): void => {
       if (animationFrame !== null) cancelAnimationFrame(animationFrame)
     }
-  }, [isPlaying, pixelsPerSecond, isHorizontal, loop, findScrolledElement, readIsAtEnd])
+  }, [isPlaying, pixelsPerSecond, isHorizontal, loop, findScrolledElements, readIsAtEnd])
 
   // Rendering
   const c = clss(publicClassName, { cssModule })
