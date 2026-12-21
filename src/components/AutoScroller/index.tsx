@@ -35,7 +35,7 @@ const END_TOLERANCE_PX = 1
 /**
  * Props for the AutoScroller component.
  *
- * @property scrolledElementSelector - Selects the element to scroll among the root's
+ * @property targetSelector - Selects the element to scroll among the root's
  * descendants, first match. Left out, the root scrolls itself.
  * @property orientation - The axis scrolled along. Defaults to `'horizontal'`.
  * @property pixelsPerSecond - The speed, negative to scroll backwards. Defaults to `0`.
@@ -55,7 +55,7 @@ const END_TOLERANCE_PX = 1
  * {@link VisibilityProps}.
  */
 export type Props = {
-  scrolledElementSelector?: string
+  targetSelector?: string
   orientation?: 'horizontal' | 'vertical'
   pixelsPerSecond?: number
   play?: boolean
@@ -74,7 +74,7 @@ export type Props = {
 
 /**
  * Scrolls an element at a constant speed while it plays: its own root, or the
- * descendant `scrolledElementSelector` picks.
+ * descendant `targetSelector` picks.
  *
  * The position is held as a float and only its whole-pixel part is applied, through
  * `scrollBy` — so a slow speed never stalls on a browser that rounds the scroll
@@ -111,7 +111,7 @@ export const AutoScroller: FunctionComponent<Props> = ({
   visibilityOnAfterMs,
   visibilityOffAfterMs,
   reducedMotionBehavior,
-  scrolledElementSelector,
+  targetSelector,
   orientation = 'horizontal',
   pixelsPerSecond = 0,
   play,
@@ -136,7 +136,7 @@ export const AutoScroller: FunctionComponent<Props> = ({
   const onLoopedRef = useRef(onLooped)
   onLoopedRef.current = onLooped
   const isHorizontal = orientation === 'horizontal'
-  const isScrollingItself = scrolledElementSelector === undefined
+  const isScrollingItself = targetSelector === undefined
   const isPlayExplicit = play !== undefined || isPlayRequested
   const isPlaying = (play ?? internalPlay)
     && !isEnded
@@ -156,9 +156,9 @@ export const AutoScroller: FunctionComponent<Props> = ({
 
   const findScrolledElement = useCallback((): HTMLElement | null => {
     const rootElement = rootRef.current
-    if (rootElement === null || scrolledElementSelector === undefined) return rootElement
-    return rootElement.querySelector<HTMLElement>(scrolledElementSelector)
-  }, [scrolledElementSelector])
+    if (rootElement === null || targetSelector === undefined) return rootElement
+    return rootElement.querySelector<HTMLElement>(targetSelector)
+  }, [targetSelector])
 
   const readIsAtEnd = useCallback((scrolledElement: HTMLElement): boolean => {
     const scrollPosition = isHorizontal ? scrolledElement.scrollLeft : scrolledElement.scrollTop
