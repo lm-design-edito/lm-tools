@@ -6,6 +6,7 @@ imports; what never reaches the published package is left out. Sections before
 
 ## [latest]
 
+- added - **components/Gallery** - `reducedMotionBehavior`, and a `--reduced-motion` root modifier. Under reduced motion every scroll the gallery makes is instant rather than smooth, in its `scrollTo` calls and in its stylesheet's `scroll-behavior`.
 - added - **components/Sequencer** - `reducedMotionBehavior`, and a `--reduced-motion` root modifier. Under reduced motion `defaultPlay` and an `automatic` `play` command are withheld; a `user` `play` command starts it until the next `pause`, and the `play` prop does too unless the behavior is strict.
 - added - **components/Video** - `reducedMotionBehavior`, and a `--reduced-motion` root modifier. Under reduced motion `autoPlay` and an `automatic` `play` command are withheld; the play button, a click on the picture, the element's own controls and a `user` `play` command start playback until the next pause, and the `play` prop does too unless the behavior is strict.
 - added - **components/utils/commands** - `COMMAND_ORIGINS` and `CommandOrigin` newly exported from `types`: a command on the wire now carries `origin`, `'user'` or `'automatic'`. `sendCommands` takes it as a third argument, defaulting to `'automatic'`, and the visibility triggers send `'automatic'`. `CommandActions` handlers receive the `AddressedCommand`, origin included.

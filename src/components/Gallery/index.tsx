@@ -25,6 +25,8 @@ import {
   useCommandSurrender,
   useCommands
 } from '../utils/commands/index.js'
+import { useReducedMotion } from '../utils/reduced-motion/index.js'
+import type { ReducedMotionProps } from '../utils/reduced-motion/types.js'
 import { useVisibilityTriggers } from '../utils/visibility/index.js'
 import type { VisibilityProps } from '../utils/visibility/types.js'
 import { gallery as publicClassName } from '../public-classnames.js'
@@ -107,6 +109,7 @@ export type Props = {
   & ChildrenProps
   & ClassNameProps
   & CompIdProps
+  & ReducedMotionProps
   & VisibilityProps
 
 /**
@@ -126,7 +129,11 @@ export type Props = {
  * - `pagination`, `page`, `page--active`
  *
  * Root modifiers: `controlled`, `no-snap`, `measured`, `at-first`, `at-last`,
- * `can-go-prev`, `can-go-next`, `visible`.
+ * `can-go-prev`, `can-go-next`, `reduced-motion`, `visible`.
+ *
+ * Under reduced motion — see {@link ReducedMotionProps} — every scroll the gallery
+ * makes is instant rather than smooth: the controls, the pagination and the commands
+ * all still move it, without the glide.
  *
  * ### Commands
  * - `jump-to:<n>`, `jump-start`, `jump-end`, `jump-by:<n>` — a whole number, negative
@@ -166,6 +173,7 @@ export const Gallery: FunctionComponent<Props> = ({
   visibilityRootMargin,
   visibilityOnAfterMs,
   visibilityOffAfterMs,
+  reducedMotionBehavior,
   offsetLeft,
   offsetRight,
   offset,
@@ -201,6 +209,7 @@ export const Gallery: FunctionComponent<Props> = ({
   // Where a pointer went down on the strip, until its movement says what it meant.
   const dragOriginRef = useRef<{ x: number, y: number } | null>(null)
   const childrenCount = Children.count(children)
+  const { isReducedMotion } = useReducedMotion(reducedMotionBehavior)
   const isControlled = active !== undefined
   // Controlled, the prop is the answer: the class names and `data-active` say where the
   // gallery was told to be, rather than where a smooth scroll has got to so far.
@@ -260,8 +269,8 @@ export const Gallery: FunctionComponent<Props> = ({
     const scrollPosition = geometryRef.current.scrollPositions[pos]
     if (scrollerElt === null || scrollPosition === undefined) return
     pendingTargetRef.current = pos
-    scrollerElt.scrollTo({ left: scrollPosition, behavior: smooth ? 'smooth' : 'instant' })
-  }, [])
+    scrollerElt.scrollTo({ left: scrollPosition, behavior: smooth && !isReducedMotion ? 'smooth' : 'instant' })
+  }, [isReducedMotion])
 
   // Commands
   const readArgument = (
@@ -403,6 +412,7 @@ export const Gallery: FunctionComponent<Props> = ({
       'at-last': activeIndex === childrenCount - 1,
       'can-go-prev': canGoPrev,
       'can-go-next': canGoNext,
+      'reduced-motion': isReducedMotion,
       'visible': isVisible === true
     }),
     className
