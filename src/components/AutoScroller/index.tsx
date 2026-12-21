@@ -136,7 +136,7 @@ export const AutoScroller: FunctionComponent<Props> = ({
   const [isPlayRequested, setIsPlayRequested] = useState(false)
   const [isEnded, setIsEnded] = useState(false)
   const { isDisclosed } = useDisclosure()
-  const isReducedMotion = useReducedMotion(reducedMotionBehavior)
+  const { isReducedMotion } = useReducedMotion(reducedMotionBehavior)
   const onLoopedRef = useRef(onLooped)
   onLoopedRef.current = onLooped
   const isHorizontal = orientation === 'horizontal'
