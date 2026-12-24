@@ -70,7 +70,6 @@ A component may add one of its own, such as `// Actuators` in `Lightbox`. A mark
 ### Handlers
 
 - **One flat `on…` prop per callback**, and one per state, even when there are six. No `stateHandlers {}` bag.
-- **A handler takes exactly one argument**, a named record when it carries several values: `onPaginationClicked({ activePos, targetPos })`.
 - **An action** (`onTimelineClicked`) fires **before** the component reacts, with the value as it was.
 - **A state** (`onRatioChanged`) fires **after**, with the new value, through `useStateChangeDispatch`. It never fires on mount.
 - **Both always fire**, whether the value is controlled or not.
