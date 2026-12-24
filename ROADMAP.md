@@ -4,7 +4,7 @@ What is ahead, and nothing else: a finished step is deleted. The longer notes th
 
 ## Before lm-link's first publication
 
-In the order of [lm-link's route](https://github.com/lm-design-edito/lm-link/blob/master/ROADMAP.md), which says what comes between these steps.
+In the order of [lm-link's route](https://github.com/lm-design-edito/lm-link/blob/main/ROADMAP.md), which says what comes between these steps.
 
 | # | subject | what to do |
 | --- | --- | --- |
