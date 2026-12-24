@@ -42,7 +42,7 @@ it.
 helpers it leans on — whoever opens the file meets the subject before the machinery. A
 helper written later goes to the bottom, never in front of the export. `read-date` is in
 that order, `parse-date` is not, and an audit of the rest is owed: see the roadmap in
-[`README.md`](./README.md).
+[`ROADMAP.md`](./ROADMAP.md).
 
 **A command table is written in `index.tsx`, never in a `commands.ts`.** Every verb
 writes the component's own state, so a sibling module could only be handed each setter
