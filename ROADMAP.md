@@ -327,8 +327,10 @@ ce qu'elle laisse derrière elle en cas d'échec ultérieur — la version écri
 `lm-link/scripts/deploy/steps.ts` sert de brouillon.
 
 Pas encore remonté par décision : on écrit d'abord chez l'appelant, on récolte quand un
-deuxième appelant existe. Voir « Le déploiement » dans le README de lm-link pour la liste
-complète des candidats.
+deuxième appelant existe. Les autres candidats, relevés dans lm-link et le composer :
+`promptBumpVersion(from, ladder?)`, déjà écrit dans `lm-link/scripts/prompt-bump-version` ;
+un sélecteur, valideur et updater de config JSON (`selectConfig`, `readConfig`,
+`updateConfig` du composer) ; et `generateFromTemplate`, du composer aussi.
 
 ## Les commentaires des composants — ce que l'audit a trouvé
 
