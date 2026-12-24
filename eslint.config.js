@@ -45,10 +45,7 @@ export default [
       'arrow-body-style': 'off',
       complexity: 'off',
       curly: 'off',
-      // Un fichier long n'est pas un défaut en soi, et le seuil ne sait pas distinguer
-      // quatre cents lignes de logique d'un composant richement commenté. Déporter du
-      // code pour satisfaire un compteur produit des modules qui n'existent que pour
-      // ça — voir « Module layout » dans CLAUDE.md.
+      // A long file is not a defect: see « Module layout » in CLAUDE.md.
       'max-lines': 'off',
       'operator-assignment': 'off',
       'operator-linebreak': [
