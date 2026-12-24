@@ -38,7 +38,7 @@ One flat line per change that reaches the published package, without `### Added`
 ```
 
 - **The order** is `added`, `changed`, `removed`, `fixed`. The path is the one a consumer imports.
-- **Say what it is, not why**: the symbol, what it does, the shape of what it returns. Match the length of versions `0.5.0` to `0.5.44`.
+- **An entry gives** the symbol, what it does, the shape of what it returns. Match the length of versions `0.5.0` to `0.5.44`.
 
 ## Components
 
