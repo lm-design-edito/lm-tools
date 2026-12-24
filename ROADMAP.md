@@ -18,7 +18,8 @@ In the order of [lm-link's route](https://github.com/lm-design-edito/lm-link/blo
 | 8 | `BeforeAfter`: `mode` becomes `orientation` | As on `InfiniteStrip` and `AutoScroller`. It breaks existing calls: a line in the changelog. |
 | 9 | A `shuffle` smart tag | An `array` or a `nodelist` comes back in a random order, using `agnostic/arrays/shuffle`. To decide: `string` and `text` too, as `at` does. Neither `record` nor `element`. |
 | 10 | Smart tags accept every type they can handle | One fails only when the operation makes no sense for the type. Go through every `mainValueCheck` and `argsValueCheck`. Known: `length` can count more types than its check lets in, and `pickrandom` takes only an `array`. |
-| 11 | Publish | Just before lm-link's deployment, with everything under `[latest]` in the changelog. Until then, `lm-link/node_modules/@design-edito/tools` is a link to `lib/`. `npm run build:quick` empties that folder: afterwards, put back in it the `package.json` of the published `0.11.0`. |
+| 11 | hyper-json: `_action="replace"` empties the value | `mergeNodes` (`hyper-json/utils/index.ts`) drops what came before without adding the new content. Add it, with a test. |
+| 12 | Publish | Just before lm-link's deployment, with everything under `[latest]` in the changelog. Until then, `lm-link/node_modules/@design-edito/tools` is a link to `lib/`. `npm run build:quick` empties that folder: afterwards, put back in it the `package.json` of the published `0.11.0`. |
 
 ## After
 
