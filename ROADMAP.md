@@ -1,6 +1,6 @@
 # Roadmap
 
-The open subjects first, then the longer notes. A section named here in « » and not found below is in [`README.md`](./README.md).
+The open subjects first, then the longer notes. A section named here in « » and not found below is in the long README this project had until 2026-12-24: `git show d3a067e:README.md`.
 
 ## Open subjects
 
@@ -559,3 +559,11 @@ export async function generateDiffDescription (
   canonical file, measures, then swaps. HTTP-cached from then on, and only under `'auto'`.
 - **No debounce on the observer.** A slow drag across several published sizes fetches each
   file it crosses, bounded by how many sizes the registry holds.
+
+## Small open points
+
+Brought down from the README on 2026-12-24.
+
+- **The `Duration` / `Time` component, if the need comes back**: one `<span>` per token, so that a sheet can hide the parts it does not want. The separator belongs to the token that follows it, or hiding the milliseconds leaves `00:05:` behind. The clocks render again at every `timeupdate`, so this multiplies what is compared each time.
+- **`ResizeObserver` renders at every measure**, writing eight attributes and sixteen properties. If twenty instances show during a window resize, the answer is a throttle or a comparison of values, not a visibility switch.
+- **What `readDate` does not read**, set aside rather than refused: the spoken clock (`half past nine`), weeks and quarters (`week 32`, `Q3`), number words past twelve, `mid july`, deadlines (`by friday`). Left out for good: time zones, recurrence, and the holidays of a single country.

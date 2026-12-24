@@ -86,8 +86,8 @@ reader. Everything that is **not** JSDoc follows « Comments » in the root
   the signature belongs at the call site whatever it costs: `readDate` runs to a hundred
   lines because « a bare weekday means the one ahead » is the API, not a comment on it.
   Narration — why the implementation went this way, what was considered and dropped — is
-  a README section written in the wrong file, and goes, whether the block is fifty lines
-  or six. The test is whether a reader at the call site needs the sentence *there*.
+  commit-message material written in the wrong place, and goes, whether the block is fifty
+  lines or six. The test is whether a reader at the call site needs the sentence *there*.
 - One precise sentence beats an exhaustive paragraph. Say *why* and *when*, never
   restate what the types already say, and never repeat a type inside a tag
   (`@param {string} name`).
@@ -127,7 +127,7 @@ demo, this file, repo tooling — gets no entry.
 
 **Say what it is, not why it is that way.** The symbol, what it does in a clause or
 two, the shape of what it returns. The governing principle, the edge cases, what the
-thing is deliberately not for: that is the JSDoc's job, and the README's. A rationale
+thing is deliberately not for: that is the JSDoc's job. A rationale
 sentence here is the drift to watch for. Versions `0.5.0` to `0.5.44` set the density —
 read a neighbouring entry rather than guessing.
 

@@ -128,7 +128,7 @@ export type Props = {
  * flags name steps and follow the direction. A lap is `totalItems` steps.
  *
  * A child marked `data-last-item` ends the sequence, and children after it still take
- * part through `data-items`. The README holds the reasoning behind all of this.
+ * part through `data-items`.
  *
  * ### Commands
  * Inert while the prop each would contradict is provided, and nothing is clamped here:
