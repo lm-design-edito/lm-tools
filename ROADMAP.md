@@ -8,18 +8,19 @@ In the order of [lm-link's route](https://github.com/lm-design-edito/lm-link/blo
 
 | # | subject | what to do |
 | --- | --- | --- |
-| 1 | `when*` triggers | Every state a component publishes can send commands, as `whenVisible` does, and so can a reader's gesture (`whenClicked`). First choose the shape: one `when*` per `on*`, or a single `when` taking `<trigger>:<command>`. Then go through the components one by one, not every state deserving a trigger. To settle too: whether one fires on mount, and the number of props it adds (`Sequencer` has about thirty). |
-| 2 | Accessibility: names for empty buttons | A button always renders, even without content, and a screen reader then has nothing to say. Give each `xContent` prop a twin, `xAriaLabel`, with an English default. |
-| 3 | Accessibility: the audit | Focus order, roles, labels. Known already: content under a `Disclaimer` can still be reached by keyboard, and a user-scrollable `InfiniteStrip` without a scrollbar cannot be scrolled with a mouse or a keyboard. |
-| 4 | Accessibility: reduced motion | The components are done. Left on lm-link's side: `Scrllgngn`'s fades, and the transitions still running under `--reduced-motion`. |
-| 5 | The accent color | `--accent-color` is `red`, the only real color of a layer meant to be black and white. |
-| 6 | `--border` and `--shadow` ignore themes | They are computed once, on `:root`: changing `--border-color` lower in the page does not change `--border`. Redeclare them in each theme, drop them for the simple properties, or find another way. |
-| 7 | `UIModule` rendering lm-link components | Perhaps accept a renderer from lm-link, so that a module can return something else than an element. Decided on lm-link's side first. |
-| 8 | `BeforeAfter`: `mode` becomes `orientation` | As on `InfiniteStrip` and `AutoScroller`. It breaks existing calls: a line in the changelog. |
-| 9 | A `shuffle` smart tag | An `array` or a `nodelist` comes back in a random order, using `agnostic/arrays/shuffle`. To decide: `string` and `text` too, as `at` does. Neither `record` nor `element`. |
-| 10 | Smart tags accept every type they can handle | One fails only when the operation makes no sense for the type. Go through every `mainValueCheck` and `argsValueCheck`. Known: `length` can count more types than its check lets in, and `pickrandom` takes only an `array`. |
-| 11 | hyper-json: `_action="replace"` empties the value | `mergeNodes` (`hyper-json/utils/index.ts`) drops what came before without adding the new content. Add it, with a test. |
-| 12 | Publish | Just before lm-link's deployment, with everything under `[latest]` in the changelog. Until then, `lm-link/node_modules/@design-edito/tools` is a link to `lib/`. `npm run build:quick` empties that folder: afterwards, put back in it the `package.json` of the published `0.11.0`. |
+| 1 | `Scrllgngn`: late switch to fixed mode | The moment to switch to fixed mode is sometimes detected a little late, which causes a visible jump on screen. |
+| 2 | `when*` triggers | Every state a component publishes can send commands, as `whenVisible` does, and so can a reader's gesture (`whenClicked`). First choose the shape: one `when*` per `on*`, or a single `when` taking `<trigger>:<command>`. Then go through the components one by one, not every state deserving a trigger. To settle too: whether one fires on mount, and the number of props it adds (`Sequencer` has about thirty). |
+| 3 | Accessibility: names for empty buttons | A button always renders, even without content, and a screen reader then has nothing to say. Give each `xContent` prop a twin, `xAriaLabel`, with an English default. |
+| 4 | Accessibility: the audit | Focus order, roles, labels. Known already: content under a `Disclaimer` can still be reached by keyboard, and a user-scrollable `InfiniteStrip` without a scrollbar cannot be scrolled with a mouse or a keyboard. |
+| 5 | Accessibility: reduced motion | The components are done. Left on lm-link's side: `Scrllgngn`'s fades, and the transitions still running under `--reduced-motion`. |
+| 6 | The accent color | `--accent-color` is `red`, the only real color of a layer meant to be black and white. |
+| 7 | `--border` and `--shadow` ignore themes | They are computed once, on `:root`: changing `--border-color` lower in the page does not change `--border`. Redeclare them in each theme, drop them for the simple properties, or find another way. |
+| 8 | `UIModule` rendering lm-link components | Perhaps accept a renderer from lm-link, so that a module can return something else than an element. Decided on lm-link's side first. |
+| 9 | `BeforeAfter`: `mode` becomes `orientation` | As on `InfiniteStrip` and `AutoScroller`. It breaks existing calls: a line in the changelog. |
+| 10 | A `shuffle` smart tag | An `array` or a `nodelist` comes back in a random order, using `agnostic/arrays/shuffle`. To decide: `string` and `text` too, as `at` does. Neither `record` nor `element`. |
+| 11 | Smart tags accept every type they can handle | One fails only when the operation makes no sense for the type. Go through every `mainValueCheck` and `argsValueCheck`. Known: `length` can count more types than its check lets in, and `pickrandom` takes only an `array`. |
+| 12 | hyper-json: `_action="replace"` empties the value | `mergeNodes` (`hyper-json/utils/index.ts`) drops what came before without adding the new content. Add it, with a test. |
+| 13 | Publish | Just before lm-link's deployment, with everything under `[latest]` in the changelog. Until then, `lm-link/node_modules/@design-edito/tools` is a link to `lib/`. `npm run build:quick` empties that folder: afterwards, put back in it the `package.json` of the published `0.11.0`. |
 
 ## After
 
